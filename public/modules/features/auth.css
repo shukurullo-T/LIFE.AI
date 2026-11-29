@@ -1,0 +1,5 @@
+.password-input-wrap{position:relative;width:100%}
+.password-input-wrap input{padding-right:48px!important}
+.password-visibility{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--soft)}
+.password-visibility:hover{color:var(--text);border-color:#8776e7}
+.password-visibility:focus-visible{outline:2px solid #a999ff;outline-offset:2px}
