@@ -1,0 +1,9 @@
+{
+  "name": "life-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shaxsiy kundalik va rivojlanish yordamchisi",
+  "scripts": { "start": "node server/index.js", "test": "node --test tests/*.test.js" },
+  "engines": { "node": ">=22.13.0" }
+}

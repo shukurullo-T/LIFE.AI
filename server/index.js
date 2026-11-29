@@ -1,0 +1,68 @@
+import { createServer } from 'node:http';
+import { randomBytes, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, extname, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createStorage } from './storage.js';
+import { answer } from './assistant.js';
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+if(existsSync(join(root,'.env'))) for(const line of readFileSync(join(root,'.env'),'utf8').split(/\r?\n/)) { const match=line.match(/^([A-Z_]+)=(.*)$/); if(match && !process.env[match[1]]) process.env[match[1]]=match[2].replace(/^['"]|['"]$/g,''); }
+const sha = value => createHash('sha256').update(value).digest('hex');
+const cookie = req => (req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('life_session='))?.slice(13)||'';
+const types=new Set(['journal','goal','task','memory','audio']);
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
+const str=(v,n=1000)=>String(v??'').trim().slice(0,n);
+const num=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));
+function validated(type,d) {
+  if(!d||typeof d!=='object') throw Error('Ma’lumot noto‘g‘ri.');
+  if(type==='journal') { const text=str(d.text,10000),date=str(d.date,10); if(!text||!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('Sana va kundalik matnini kiriting.'); return {date,text,studyMinutes:num(d.studyMinutes,1440),workMinutes:num(d.workMinutes,1440),sportMinutes:num(d.sportMinutes,1440),sleepHours:num(d.sleepHours,24),mood:str(d.mood,32)}; }
+  if(type==='goal') {const title=str(d.title,200); if(!title) throw Error('Maqsad nomini kiriting.'); return {title,progress:num(d.progress,100),dueDate:str(d.dueDate,10)};}
+  if(type==='task') {const title=str(d.title,200); if(!title) throw Error('Vazifa nomini kiriting.'); return {title,date:str(d.date,10),done:d.done===true};}
+  if(type==='memory') {const content=str(d.content,3000); if(!content) throw Error('Xotira matnini kiriting.'); return {content,category:str(d.category,60)||'Shaxsiy'};}
+  if(type==='audio') {const data=str(d.data,6000000); if(!/^data:audio\/[a-z0-9.+-]+(?:;codecs=[a-z0-9,._-]+)?;base64,[a-z0-9+/=]+$/i.test(data)) throw Error('Ovoz formati noto‘g‘ri yoki yozuv juda katta.'); return {data,title:str(d.title,120)||'Ovozli yozuv'};}
+  throw Error('Noma’lum tur.');
+}
+async function body(req) { let raw='',size=0; for await(const chunk of req){size+=chunk.length;if(size>6500000) throw Error('Ma’lumot hajmi juda katta.');raw+=chunk;} try{return JSON.parse(raw||'{}')}catch{throw Error('JSON noto‘g‘ri.')} }
+
+export function makeApp({database=join(root,'data','life-ai.sqlite'),apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL}={}) {
+  const store=createStorage(database), attempts=new Map();
+  const server=createServer(async(req,res)=>{
+    const send=(status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
+    try {
+      const url=new URL(req.url,'http://localhost');
+      res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Referrer-Policy','no-referrer');
+      res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+      if(url.pathname.startsWith('/api/')) {
+        if(!['GET','HEAD'].includes(req.method) && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(403,{error:'Manba tasdiqlanmadi.'});
+        if(!['GET','HEAD'].includes(req.method) && !String(req.headers['content-type']||'').startsWith('application/json')) return send(415,{error:'JSON talab qilinadi.'});
+        const token=cookie(req), user=token?store.userBySession(sha(token)):null;
+        const startSession=(u)=>{const t=randomBytes(32).toString('hex');store.addSession(sha(t),u.id,Date.now()+30*86400000);return `life_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`;};
+        if(req.method==='GET'&&url.pathname==='/api/auth/me') return send(200,{user:user||null});
+        if(req.method==='POST'&&['/api/auth/register','/api/auth/login'].includes(url.pathname)) {
+          const ip=req.socket.remoteAddress||'local', now=Date.now(), history=(attempts.get(ip)||[]).filter(t=>now-t<600000); if(history.length>=15) return send(429,{error:'Ko‘p urinish. Birozdan so‘ng qayta urinib ko‘ring.'}); history.push(now);attempts.set(ip,history);
+          const data=await body(req), email=str(data.email,254).toLowerCase(), password=String(data.password||''), name=str(data.name,80);
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>256) return send(400,{error:'To‘g‘ri email va kamida 8 belgili parol kiriting.'});
+          if(url.pathname.endsWith('/register')) {if(!name) return send(400,{error:'Ismingizni kiriting.'});if(store.userByEmail(email)) return send(409,{error:'Bu email allaqachon ro‘yxatdan o‘tgan.'}); const salt=randomBytes(16).toString('hex');const u=store.createUser(email,name,salt,scryptSync(password,salt,64).toString('hex'));return send(201,{user:u},{'Set-Cookie':startSession(u)});}
+          const u=store.userByEmail(email);const computed=scryptSync(password,u?.salt||'00000000000000000000000000000000',64);if(!u||!timingSafeEqual(computed,Buffer.from(u.password_hash,'hex')))return send(401,{error:'Email yoki parol noto‘g‘ri.'});const safe={id:u.id,email:u.email,name:u.name}; return send(200,{user:safe},{'Set-Cookie':startSession(safe)});
+        }
+        if(!user) return send(401,{error:'Avval akkauntga kiring.'});
+        if(req.method==='POST'&&url.pathname==='/api/auth/logout') {store.deleteSession(sha(token));return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
+        if(req.method==='GET'&&url.pathname==='/api/bootstrap') {const records=store.list(user.id).map(r=>r.type==='audio'?{...r,data:{title:r.data.title}}:r);return send(200,{user,records,aiConfigured:!!apiKey});}
+        if(req.method==='GET'&&url.pathname==='/api/export') return send(200,{exportedAt:new Date().toISOString(),user,records:store.list(user.id)});
+        if(req.method==='POST'&&url.pathname==='/api/chat') {const data=await body(req),text=str(data.text,4000);if(!text)return send(400,{error:'Xabar kiriting.'});const records=store.list(user.id);store.add(user.id,'message',{role:'user',content:text});const result=await answer(text,records,apiKey,model,data.consent);store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});return send(200,result);}
+        if(req.method==='PATCH'&&url.pathname==='/api/profile') {const data=await body(req),name=str(data.name,80);if(!name)return send(400,{error:'Ismingizni kiriting.'});store.updateName(user.id,name);return send(200,{ok:true});}
+        if(req.method==='DELETE'&&url.pathname==='/api/data') {await body(req);store.deleteRecords(user.id);return send(200,{ok:true});}
+        if(req.method==='DELETE'&&url.pathname==='/api/account') {await body(req);store.deleteAccount(user.id);return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
+        const match=url.pathname.match(/^\/api\/records\/(journal|goal|task|memory|audio)(?:\/([a-f0-9-]+))?$/);
+        if(match) {const [,type,id]=match;if(!types.has(type))return send(404,{error:'Topilmadi.'});if(req.method==='GET'&&id){const r=store.get(id,user.id);return r&&r.type===type?send(200,r):send(404,{error:'Topilmadi.'});}if(req.method==='POST'&&!id){const data=validated(type,await body(req));return send(201,store.add(user.id,type,data));}if((req.method==='PUT'||req.method==='DELETE')&&id){const existing=store.get(id,user.id);if(!existing||existing.type!==type)return send(404,{error:'Topilmadi.'});if(req.method==='DELETE'){await body(req);store.delete(id,user.id);return send(200,{ok:true});}const data=validated(type,await body(req));return send(200,store.update(id,user.id,data));}}
+        return send(404,{error:'Manzil topilmadi.'});
+      }
+      const requested=url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname),file=resolve(root,'public','.'+requested),publicRoot=resolve(root,'public');
+      if(!(file===publicRoot||file.startsWith(publicRoot+'\\')||file.startsWith(publicRoot+'/'))||!existsSync(file))return send(404,{error:'Topilmadi.'});
+      const bytes=readFileSync(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(bytes);
+    }catch(error){send(400,{error:error.message||'Xatolik yuz berdi.'});}
+  });
+  return {server,store};
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server}=makeApp();const port=Number(process.env.PORT||3000);server.listen(port,'127.0.0.1',()=>console.log(`LIFE AI: http://127.0.0.1:${server.address().port}`));}
