@@ -14,11 +14,21 @@ const types=new Set(['journal','goal','task','memory','audio']);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
 const str=(v,n=1000)=>String(v??'').trim().slice(0,n);
 const num=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));
+function todayInTashkent() {
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tashkent',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function hasExplicitWriteIntent(text,kind) {
+  const query=text.toLowerCase().replace(/[‘’`]/g,"'");
+  if(/(qoshma|qo'shma|yaratma|saqlama|yozma|kiritma|qilma|qoyma|qo'yma|emas|xohlamayman|don't|do not|never)/.test(query)) return false;
+  if(kind==='task') return /(vazifa|topshiriq)/.test(query)&&/(qosh|qo'sh|yarat|saqla|belgila)/.test(query);
+  return /(kundalik|kundalig|jurnal|qayd)/.test(query)&&/(saqla|yoz|qayd|kirit)/.test(query);
+}
 function validated(type,d) {
   if(!d||typeof d!=='object') throw Error('Ma’lumot noto‘g‘ri.');
   if(type==='journal') { const text=str(d.text,10000),date=str(d.date,10); if(!text||!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('Sana va kundalik matnini kiriting.'); return {date,text,studyMinutes:num(d.studyMinutes,1440),workMinutes:num(d.workMinutes,1440),sportMinutes:num(d.sportMinutes,1440),sleepHours:num(d.sleepHours,24),mood:str(d.mood,32)}; }
   if(type==='goal') {const title=str(d.title,200); if(!title) throw Error('Maqsad nomini kiriting.'); return {title,progress:num(d.progress,100),dueDate:str(d.dueDate,10)};}
-  if(type==='task') {const title=str(d.title,200); if(!title) throw Error('Vazifa nomini kiriting.'); return {title,date:str(d.date,10),done:d.done===true};}
+  if(type==='task') {const title=str(d.title,200),date=str(d.date,10); if(!title) throw Error('Vazifa nomini kiriting.'); if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('Vazifa sanasi noto‘g‘ri.'); return {title,date,done:d.done===true};}
   if(type==='memory') {const content=str(d.content,3000); if(!content) throw Error('Xotira matnini kiriting.'); return {content,category:str(d.category,60)||'Shaxsiy'};}
   if(type==='audio') {const data=str(d.data,6000000); if(!/^data:audio\/[a-z0-9.+-]+(?:;codecs=[a-z0-9,._-]+)?;base64,[a-z0-9+/=]+$/i.test(data)) throw Error('Ovoz formati noto‘g‘ri yoki yozuv juda katta.'); return {data,title:str(d.title,120)||'Ovozli yozuv'};}
   throw Error('Noma’lum tur.');
@@ -50,7 +60,26 @@ export function makeApp({database=join(root,'data','life-ai.sqlite'),apiKey=proc
         if(req.method==='POST'&&url.pathname==='/api/auth/logout') {store.deleteSession(sha(token));return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
         if(req.method==='GET'&&url.pathname==='/api/bootstrap') {const records=store.list(user.id).map(r=>r.type==='audio'?{...r,data:{title:r.data.title}}:r);return send(200,{user,records,aiConfigured:!!apiKey});}
         if(req.method==='GET'&&url.pathname==='/api/export') return send(200,{exportedAt:new Date().toISOString(),user,records:store.list(user.id)});
-        if(req.method==='POST'&&url.pathname==='/api/chat') {const data=await body(req),text=str(data.text,4000);if(!text)return send(400,{error:'Xabar kiriting.'});const records=store.list(user.id);store.add(user.id,'message',{role:'user',content:text});const result=await answer(text,records,apiKey,model,data.consent);store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});return send(200,result);}
+        if(req.method==='POST'&&url.pathname==='/api/chat') {
+          const data=await body(req),text=str(data.text,4000);
+          if(!text)return send(400,{error:'Xabar kiriting.'});
+          const records=store.list(user.id);
+          store.add(user.id,'message',{role:'user',content:text});
+          const today=todayInTashkent();
+          const actions={
+            today,
+            allowCreateTask:hasExplicitWriteIntent(text,'task'),
+            allowSaveJournal:hasExplicitWriteIntent(text,'journal'),
+            getGoals:()=>store.list(user.id,'goal').slice(0,25).map(record=>({title:record.data.title,progress:record.data.progress,dueDate:record.data.dueDate||null,createdAt:record.created_at.slice(0,10)})),
+            getOpenTasks:()=>store.list(user.id,'task').filter(record=>!record.data.done).slice(0,30).map(record=>({title:record.data.title,date:record.data.date||null})),
+            getRecentJournal:()=>store.list(user.id,'journal').slice(0,7).map(record=>({date:record.data.date,text:record.data.text,mood:record.data.mood,studyMinutes:record.data.studyMinutes,workMinutes:record.data.workMinutes,sportMinutes:record.data.sportMinutes,sleepHours:record.data.sleepHours})),
+            createTask:({title,date})=>{const record=store.add(user.id,'task',validated('task',{title,date:date||'',done:false}));return {title:record.data.title,date:record.data.date||null};},
+            saveJournal:journal=>{const record=store.add(user.id,'journal',validated('journal',{...journal,date:journal.date||today}));return {date:record.data.date,text:record.data.text};},
+          };
+          const result=await answer(text,records,apiKey,model,data.consent,actions);
+          store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
+          return send(200,result);
+        }
         if(req.method==='PATCH'&&url.pathname==='/api/profile') {const data=await body(req),name=str(data.name,80);if(!name)return send(400,{error:'Ismingizni kiriting.'});store.updateName(user.id,name);return send(200,{ok:true});}
         if(req.method==='DELETE'&&url.pathname==='/api/data') {await body(req);store.deleteRecords(user.id);return send(200,{ok:true});}
         if(req.method==='DELETE'&&url.pathname==='/api/account') {await body(req);store.deleteAccount(user.id);return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
