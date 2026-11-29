@@ -16,63 +16,53 @@ const nullableNumber = (description, maximum) => ({
 export const agentTools = [
   {
     type: 'function',
-    function: {
-      name: 'get_goals',
-      description: 'Foydalanuvchining saqlangan maqsadlarini ko‘rish. Maqsadlar yoki ularga mos reja haqida so‘ralsa ishlat.',
-      parameters: emptyParameters,
-    },
+    name: 'get_goals',
+    description: 'Foydalanuvchining saqlangan maqsadlarini ko‘rish. Maqsadlar yoki ularga mos reja haqida so‘ralsa ishlat.',
+    parameters: emptyParameters,
   },
   {
     type: 'function',
-    function: {
-      name: 'get_open_tasks',
-      description: 'Bajarilmagan vazifalarni ko‘rish. Vazifalar yoki ertangi reja haqida so‘ralsa ishlat.',
-      parameters: emptyParameters,
-    },
+    name: 'get_open_tasks',
+    description: 'Bajarilmagan vazifalarni ko‘rish. Vazifalar yoki ertangi reja haqida so‘ralsa ishlat.',
+    parameters: emptyParameters,
   },
   {
     type: 'function',
-    function: {
-      name: 'get_recent_journal',
-      description: 'Oxirgi kundalik yozuvlarini ko‘rish. Foydalanuvchi kuni yoki faoliyati haqida tahlil so‘rasa ishlat.',
-      parameters: emptyParameters,
-    },
+    name: 'get_recent_journal',
+    description: 'Oxirgi kundalik yozuvlarini ko‘rish. Foydalanuvchi kuni yoki faoliyati haqida tahlil so‘rasa ishlat.',
+    parameters: emptyParameters,
   },
   {
     type: 'function',
-    function: {
-      name: 'create_task',
-      description: 'Foydalanuvchi aniq vazifa qo‘shishni yoki yaratishni so‘ragandagina yangi vazifa saqlaydi. Reja taklif qilishning o‘zi vazifa saqlashga ruxsat emas.',
-      parameters: {
-        type: 'object',
-        properties: {
-          title: { type: 'string', description: 'Vazifaning qisqa nomi.' },
-          date: nullableString('Muddat YYYY-MM-DD formatida yoki sana aytilmagan bo‘lsa null.'),
-        },
-        required: ['title', 'date'],
-        additionalProperties: false,
+    name: 'create_task',
+    description: 'Foydalanuvchi aniq vazifa qo‘shishni yoki yaratishni so‘ragandagina yangi vazifa saqlaydi. Reja taklif qilishning o‘zi vazifa saqlashga ruxsat emas.',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Vazifaning qisqa nomi.' },
+        date: nullableString('Muddat YYYY-MM-DD formatida yoki sana aytilmagan bo‘lsa null.'),
       },
+      required: ['title', 'date'],
+      additionalProperties: false,
     },
   },
   {
     type: 'function',
-    function: {
-      name: 'save_journal',
-      description: 'Faqat foydalanuvchi kundalikni saqlashni aniq so‘raganda yangi kundalik yozuvi yaratadi. Foydalanuvchi aytmagan ma’lumotlarni to‘qima; noma’lum raqamli qiymatlar uchun null yubor.',
-      parameters: {
-        type: 'object',
-        properties: {
-          date: nullableString('Sana YYYY-MM-DD formatida; foydalanuvchi bugungi kun desa, bugungi sanani ishlat; noma’lum bo‘lsa null.'),
-          text: { type: 'string', description: 'Foydalanuvchi aytgan voqealarning ixcham, mazmunini o‘zgartirmaydigan qaydi.' },
-          mood: nullableString('Foydalanuvchi o‘zi bildirgan kayfiyat yoki null.'),
-          studyMinutes: nullableNumber('O‘qish daqiqalari yoki null.', 1440),
-          workMinutes: nullableNumber('Ish yoki dasturlash daqiqalari yoki null.', 1440),
-          sportMinutes: nullableNumber('Sport daqiqalari yoki null.', 1440),
-          sleepHours: nullableNumber('Uyqu soatlari yoki null.', 24),
-        },
-        required: ['date', 'text', 'mood', 'studyMinutes', 'workMinutes', 'sportMinutes', 'sleepHours'],
-        additionalProperties: false,
+    name: 'save_journal',
+    description: 'Faqat foydalanuvchi kundalikni saqlashni aniq so‘raganda yangi kundalik yozuvi yaratadi. Foydalanuvchi aytmagan ma’lumotlarni to‘qima; noma’lum raqamli qiymatlar uchun null yubor.',
+    parameters: {
+      type: 'object',
+      properties: {
+        date: nullableString('Sana YYYY-MM-DD formatida; foydalanuvchi bugungi kun desa, bugungi sanani ishlat; noma’lum bo‘lsa null.'),
+        text: { type: 'string', description: 'Foydalanuvchi aytgan voqealarning ixcham, mazmunini o‘zgartirmaydigan qaydi.' },
+        mood: nullableString('Foydalanuvchi o‘zi bildirgan kayfiyat yoki null.'),
+        studyMinutes: nullableNumber('O‘qish daqiqalari yoki null.', 1440),
+        workMinutes: nullableNumber('Ish yoki dasturlash daqiqalari yoki null.', 1440),
+        sportMinutes: nullableNumber('Sport daqiqalari yoki null.', 1440),
+        sleepHours: nullableNumber('Uyqu soatlari yoki null.', 24),
       },
+      required: ['date', 'text', 'mood', 'studyMinutes', 'workMinutes', 'sportMinutes', 'sleepHours'],
+      additionalProperties: false,
     },
   },
 ];

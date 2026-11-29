@@ -26,7 +26,7 @@ Hech qanday `npm install` talab qilinmaydi: ishlaydigan React kutubxonasi va uni
 - Maqsadlar, bajarilish foizi, vazifalar, kalendar, xotiralar va ularni o‘zgartirish/o‘chirish.
 - O‘qish grafigi va bugungi, oxirgi 7, 30 va 365 kunlik yig‘ma hisobotlar. Vazifalar joriy holatiga qarab hisoblanadi; muddat kiritilmasa yaratilgan sana ishlatiladi. Maqsad foizlari foydalanuvchi tomonidan kiritiladi.
 - Matnli suhbat va yozishmalar tarixi. Kalitsiz yordamchi qoidalar asosida javob beradi; u LLM emas. U saqlangan maqsadlar va xotiralarni eslatib, kundalik va reja bo‘yicha oddiy yordam beradi.
-- Rozilik bilan ishlaydigan AI agent maqsadlar, bajarilmagan vazifalar va oxirgi kundaliklarni o‘qib, shaxsiy reja tuzadi. Foydalanuvchi aniq so‘ragandagina yangi vazifa yoki kundalik yozuvini saqlaydi; ma’lumotlar faqat kirgan foydalanuvchi akkauntiga tegishli.
+- Rozilik bilan ishlaydigan AI agent OpenAI Responses API orqali maqsadlar, bajarilmagan vazifalar va oxirgi kundaliklarni o‘qib, shaxsiy reja tuzadi. Javoblar oqimda ko‘rsatiladi. Foydalanuvchi aniq so‘ragandagina yangi vazifa yoki kundalik yozuvini saqlaydi; ma’lumotlar faqat kirgan foydalanuvchi akkauntiga tegishli.
 - Mikrofonni foydalanuvchi bosganda yoqish; brauzer qo‘llasa ovozni matnga aylantirish; brauzer ovozida javobni eshittirish. Yozuv faqat alohida **Yozuvni saqlash** tugmasi bosilganda saqlanadi. Saqlangan yozuvni tinglash va o‘chirish mumkin. Bir yozuv uchun limit 4 MB.
 - Ovozlar va o‘zbekcha talaffuz qurilma/brauzerdagi ovozlarga bog‘liq; erkak va ayol ovozi doim mavjud bo‘lmasligi mumkin. Ovozdan matnga funksiyasi ham brauzer, internet va qo‘llab-quvvatlanadigan tilga bog‘liq bo‘lib, ba’zi brauzerlarda ishlamasligi mumkin.
 - Qorong‘i/yorug‘ rejim, responsive dizayn, PWA manifesti va statik qobiq uchun service worker. Ilovaning ma’lumotlarni o‘qishi va saqlashi uchun mahalliy server ishlab turishi kerak.
@@ -39,7 +39,7 @@ Hech qanday `npm install` talab qilinmaydi: ishlaydigan React kutubxonasi va uni
 3. Serverni qayta ishga tushiring. Kalitni chatga yoki frontend fayllariga yozmang, boshqalar bilan ulashmang.
 4. Ilovadagi **AI suhbat** sahifasida ma’lumotlarni xizmatga yuborishga rozilik katagini belgilang. Roziliksiz agent vositalari chaqirilmaydi va mahalliy yordamchi ishlaydi.
 
-Rozilik berilganda yangi xabar, so‘nggi suhbatning bir qismi va saqlangan maqsad, kundalik, vazifa va xotiralarning cheklangan qismi AI xizmatiga yuboriladi. Saqlangan ovoz fayllari yuborilmaydi. Agent maqsad, ochiq vazifa va so‘nggi kundaliklarni kerak bo‘lganda o‘qishi, foydalanuvchi aniq buyurganda vazifa yoki kundalik qo‘shishi mumkin. U yozuvlarni o‘chira yoki tahrirlay olmaydi. Tashqi xizmat internet, ishlaydigan kalit va xizmat tarifiga bog‘liq; xarajat chiqishi mumkin. Kalit noto‘g‘ri yoki xizmat ishlamasa, xabar saqlanadi va ilova mahalliy javob beradi.
+Rozilik berilganda yangi xabar, so‘nggi suhbatning bir qismi va saqlangan maqsad, kundalik, vazifa va xotiralarning cheklangan qismi AI xizmatiga yuboriladi. Javoblar oqimda uzatiladi, OpenAI javobni saqlash o‘chirilgan (`store: false`). Saqlangan ovoz fayllari yuborilmaydi. Agent maqsad, ochiq vazifa va so‘nggi kundaliklarni kerak bo‘lganda o‘qishi, foydalanuvchi aniq buyurganda vazifa yoki kundalik qo‘shishi mumkin. U yozuvlarni o‘chira yoki tahrirlay olmaydi. Tashqi xizmat internet, ishlaydigan kalit va xizmat tarifiga bog‘liq; xarajat chiqishi mumkin. Kalit noto‘g‘ri yoki xizmat ishlamasa, xabar saqlanadi va ilova mahalliy javob beradi.
 
 ## 4. Arxitektura
 

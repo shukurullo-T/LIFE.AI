@@ -76,6 +76,20 @@ export function makeApp({database=join(root,'data','life-ai.sqlite'),apiKey=proc
             createTask:({title,date})=>{const record=store.add(user.id,'task',validated('task',{title,date:date||'',done:false}));return {title:record.data.title,date:record.data.date||null};},
             saveJournal:journal=>{const record=store.add(user.id,'journal',validated('journal',{...journal,date:journal.date||today}));return {date:record.data.date,text:record.data.text};},
           };
+          if(apiKey&&data.consent===true) {
+            res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
+            res.flushHeaders();
+            const sendEvent=(type,payload={})=>res.write(`data: ${JSON.stringify({type,...payload})}\n\n`);
+            try {
+              const result=await answer(text,records,apiKey,model,data.consent,actions,sendEvent);
+              store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
+              sendEvent('complete',result);
+            } catch {
+              sendEvent('error',{error:'Javobni saqlab bo‘lmadi. Qayta urinib ko‘ring.'});
+            }
+            res.end();
+            return;
+          }
           const result=await answer(text,records,apiKey,model,data.consent,actions);
           store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
           return send(200,result);
