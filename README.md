@@ -1,4 +1,4 @@
-# LIFE AI — shaxsiy rivojlanish yordamchisi
+<!-- # LIFE AI — shaxsiy rivojlanish yordamchisi
 
 Bu loyiha **birinchi ishlaydigan mahalliy MVP**. U foydalanuvchining kundaligi, maqsadlari, vazifalari, xotirasi va suhbatlarini shu kompyuterdagi bazada saqlaydi. Dasturda namunaviy yozuvlar yo‘q. Internetga joylangan yoki qurilmalararo sinxronlash tayyor deb hisoblamang.
 
@@ -93,4 +93,4 @@ Bu loyiha frontend bilan birga REST API serverini ham ishga tushiradi. Render’
 
 **Bepul Render Web Service’da fayl tizimi vaqtinchalik.** U uxlaganda yoki qayta joylanganda SQLite bazasi, jumladan akkauntlar ham yo‘qolishi mumkin. Shu sabab bepul rejimda bu faqat MVP/demo; doimiy akkauntlar uchun PostgreSQL/Supabase adapteri yoki doimiy disk kerak. Render’da doimiy disk ulangan bo‘lsa, mount path ichidagi bazani saqlash uchun `DATABASE_PATH=/var/data/life-ai.sqlite` kabi server environment qiymatini kiriting. `.env` yoki `OPENAI_API_KEY` ni frontendga qo‘ymang.
 
-Internetdagi haqiqiy ishga tushirishdan oldin doimiy ma’lumotlar bazasi va zaxira nusxalarini sozlang, email tasdiqlash/parolni tiklash, sessiya xavfsizligi va maxfiy ma’lumotlar himoyasini kuchaytiring. Hozircha Google OAuth va maxsus STT/TTS API ulanmagan; lokal hisob parolini unutganda tiklash ham yo‘q.
+Internetdagi haqiqiy ishga tushirishdan oldin doimiy ma’lumotlar bazasi va zaxira nusxalarini sozlang, email tasdiqlash/parolni tiklash, sessiya xavfsizligi va maxfiy ma’lumotlar himoyasini kuchaytiring. Hozircha Google OAuth va maxsus STT/TTS API ulanmagan; lokal hisob parolini unutganda tiklash ham yo‘q. -->
