@@ -769,3 +769,399 @@ body {
     row-gap: 8px;
   }
 }
+
+
+/* ==========================================================================
+   Personal Profile & Polyglot Avatar Studio Styles
+   ========================================================================== */
+.avatar {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  user-select: none;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.avatar-sm {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.avatar-md {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+
+.avatar-lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 24px;
+}
+
+.avatar-xl {
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  font-size: 38px;
+  border: 2px solid rgba(182, 160, 255, 0.45);
+  box-shadow: 0 14px 34px rgba(6, 2, 18, 0.68), 0 0 24px rgba(145, 112, 255, 0.28);
+}
+
+.avatar-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-emoji {
+  line-height: 1;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+}
+
+/* Profile Hero Card */
+.profile-hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+
+.profile-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: 1;
+  min-width: 280px;
+}
+
+.profile-avatar-showcase {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profile-level-pill {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #5ce1a0, #239660);
+  color: #07170f;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(92, 225, 160, 0.45);
+  white-space: nowrap;
+}
+
+.profile-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-name-row h2 {
+  font-size: 24px;
+  margin: 0;
+  color: #f6f4ff;
+}
+
+.profile-bio-text {
+  margin: 4px 0 6px;
+  font-size: 13.5px;
+  color: #c5bfe4;
+  font-style: italic;
+}
+
+.profile-quick-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-hero-right {
+  min-width: 260px;
+  flex-shrink: 0;
+}
+
+.profile-xp-box {
+  background: rgba(14, 10, 30, 0.72);
+  border: 1px solid rgba(164, 140, 255, 0.24);
+  border-radius: 14px;
+  padding: 15px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-xp-top,
+.profile-xp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profile-xp-top strong {
+  font-size: 13.5px;
+  color: #f2efff;
+}
+
+.profile-xp-bar {
+  height: 7px;
+}
+
+.profile-xp-foot {
+  font-size: 11px;
+  color: #9690b8;
+}
+
+.engine-tag {
+  color: #65ebb0;
+  font-weight: 600;
+}
+
+/* Avatar Studio Tabs & Panes */
+.studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  background: rgba(11, 8, 24, 0.75);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(158, 134, 255, 0.16);
+  margin-bottom: 16px;
+}
+
+.studio-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #9e98c2;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 8px;
+  border-radius: 8px;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.studio-tab:hover {
+  color: #f3f0ff;
+  background: rgba(145, 112, 255, 0.1);
+}
+
+.studio-tab.active {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(148, 116, 255, 0.45), rgba(96, 68, 204, 0.65));
+  border-color: rgba(196, 178, 255, 0.55);
+  box-shadow: 0 6px 18px rgba(132, 98, 246, 0.38);
+}
+
+.studio-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Emoji Grid */
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.emoji-cell {
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(15, 11, 32, 0.72);
+  border: 1px solid rgba(158, 134, 255, 0.16);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.emoji-cell:hover {
+  transform: scale(1.1);
+  border-color: rgba(176, 154, 255, 0.55);
+  background: rgba(145, 112, 255, 0.2);
+}
+
+.emoji-cell.selected {
+  border-color: #65ebb0;
+  background: rgba(92, 225, 160, 0.18);
+  box-shadow: 0 0 14px rgba(92, 225, 160, 0.32);
+}
+
+.custom-emoji-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* Background Gradient Swatches */
+.bg-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bg-swatch-grid.compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bg-swatch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(14, 10, 30, 0.68);
+  border: 1px solid rgba(158, 134, 255, 0.16);
+  color: #d4cff0;
+  font-size: 12px;
+  text-align: left;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.bg-swatch:hover {
+  border-color: rgba(182, 162, 255, 0.45);
+}
+
+.bg-swatch.selected {
+  border-color: #65ebb0;
+  background: rgba(92, 225, 160, 0.12);
+  color: #ffffff;
+}
+
+.swatch-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* 12 Illustrated Avatar Presets Grid */
+.preset-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.preset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 8px;
+  border-radius: 12px;
+  background: rgba(15, 11, 32, 0.72);
+  border: 1px solid rgba(158, 134, 255, 0.16);
+  color: #d6d0f4;
+  font-size: 11.5px;
+  transition: transform 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.preset-card img {
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  object-fit: cover;
+}
+
+.preset-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(180, 158, 255, 0.5);
+  background: rgba(145, 112, 255, 0.14);
+}
+
+.preset-card.selected {
+  border-color: #65ebb0;
+  background: rgba(92, 225, 160, 0.14);
+  box-shadow: 0 0 18px rgba(92, 225, 160, 0.25);
+}
+
+/* Upload Dropzone */
+.upload-dropzone {
+  border: 1.5px dashed rgba(168, 146, 255, 0.36);
+  border-radius: 14px;
+  padding: 26px 20px;
+  background: rgba(14, 10, 30, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.upload-label-btn {
+  cursor: pointer;
+}
+
+/* Polyglot Generator Styles */
+.gen-style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gen-style-btn {
+  padding: 10px 10px;
+  border-radius: 10px;
+  background: rgba(15, 11, 32, 0.72);
+  border: 1px solid rgba(158, 134, 255, 0.18);
+  color: #d4cef2;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  transition: all 0.2s;
+}
+
+.gen-style-btn:hover {
+  border-color: rgba(182, 162, 255, 0.48);
+}
+
+.gen-style-btn.selected {
+  border-color: #65ebb0;
+  background: rgba(92, 225, 160, 0.15);
+  color: #ffffff;
+}
+
+.title-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+@media (max-width: 760px) {
+  .studio-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .emoji-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .preset-gallery-grid,
+  .gen-style-grid,
+  .bg-swatch-grid.compact {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

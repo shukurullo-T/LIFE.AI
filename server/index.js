@@ -5,6 +5,7 @@ import { resolve, extname, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStorage } from './storage.js';
 import { answer } from './assistant.js';
+import { generateProceduralAvatar, computeProfileRank } from './profile-engine.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 if(existsSync(join(root,'.env'))) for(const line of readFileSync(join(root,'.env'),'utf8').split(/\r?\n/)) { const match=line.match(/^([A-Z_]+)=(.*)$/); if(match && !process.env[match[1]]) process.env[match[1]]=match[2].replace(/^['"]|['"]$/g,''); }
@@ -55,11 +56,23 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           const data=await body(req), email=str(data.email,254).toLowerCase(), password=String(data.password||''), name=str(data.name,80);
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>256) return send(400,{error:'To‘g‘ri email va kamida 8 belgili parol kiriting.'});
           if(url.pathname.endsWith('/register')) {if(!name) return send(400,{error:'Ismingizni kiriting.'});if(store.userByEmail(email)) return send(409,{error:'Bu email allaqachon ro‘yxatdan o‘tgan.'}); const salt=randomBytes(16).toString('hex');const u=store.createUser(email,name,salt,scryptSync(password,salt,64).toString('hex'));return send(201,{user:u},{'Set-Cookie':startSession(u)});}
-          const u=store.userByEmail(email);const computed=scryptSync(password,u?.salt||'00000000000000000000000000000000',64);if(!u||!timingSafeEqual(computed,Buffer.from(u.password_hash,'hex')))return send(401,{error:'Email yoki parol noto‘g‘ri.'});const safe={id:u.id,email:u.email,name:u.name}; return send(200,{user:safe},{'Set-Cookie':startSession(safe)});
+          const u=store.userByEmail(email);const computed=scryptSync(password,u?.salt||'00000000000000000000000000000000',64);if(!u||!timingSafeEqual(computed,Buffer.from(u.password_hash,'hex')))return send(401,{error:'Email yoki parol noto‘g‘ri.'});const safe=store.userById(u.id); return send(200,{user:safe},{'Set-Cookie':startSession(safe)});
         }
         if(!user) return send(401,{error:'Avval akkauntga kiring.'});
         if(req.method==='POST'&&url.pathname==='/api/auth/logout') {store.deleteSession(sha(token));return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
-        if(req.method==='GET'&&url.pathname==='/api/bootstrap') {const records=store.list(user.id).map(r=>r.type==='audio'?{...r,data:{title:r.data.title}}:r);return send(200,{user,records,aiConfigured:!!apiKey});}
+        if(req.method==='GET'&&url.pathname==='/api/bootstrap') {
+          const allRecords=store.list(user.id);
+          const records=allRecords.map(r=>r.type==='audio'?{...r,data:{title:r.data.title}}:r);
+          const goalsList=allRecords.filter(r=>r.type==='goal');
+          const goalsAvg=goalsList.length?Math.round(goalsList.reduce((s,r)=>s+(Number(r.data.progress)||0),0)/goalsList.length):0;
+          const profileRank=computeProfileRank({
+            journals:allRecords.filter(r=>r.type==='journal').length,
+            tasksDone:allRecords.filter(r=>r.type==='task'&&r.data.done).length,
+            goalsAvg,
+            memories:allRecords.filter(r=>r.type==='memory').length,
+          });
+          return send(200,{user,records,aiConfigured:!!apiKey,profileRank});
+        }
         if(req.method==='GET'&&url.pathname==='/api/export') return send(200,{exportedAt:new Date().toISOString(),user,records:store.list(user.id)});
         if(req.method==='POST'&&url.pathname==='/api/chat') {
           const data=await body(req),text=str(data.text,4000);
@@ -95,7 +108,50 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
           return send(200,result);
         }
-        if(req.method==='PATCH'&&url.pathname==='/api/profile') {const data=await body(req),name=str(data.name,80);if(!name)return send(400,{error:'Ismingizni kiriting.'});store.updateName(user.id,name);return send(200,{ok:true});}
+        if(req.method==='PATCH'&&url.pathname==='/api/profile') {
+          const data=await body(req);
+          const name=data.name!==undefined?str(data.name,80):user.name;
+          if(!name)return send(400,{error:'Ismingizni kiriting.'});
+          const allowedAvatarTypes=new Set(['initial','emoji','preset','generated','image']);
+          const avatarType=data.avatarType!==undefined?(allowedAvatarTypes.has(data.avatarType)?data.avatarType:'initial'):user.avatarType;
+          const allowedBgs=new Set(['cosmic','emerald','sunset','ocean','gold','crimson','neon','midnight']);
+          const avatarBg=data.avatarBg!==undefined?(allowedBgs.has(data.avatarBg)?data.avatarBg:'cosmic'):user.avatarBg;
+          let avatarValue=data.avatarValue!==undefined?String(data.avatarValue??'').trim():user.avatarValue;
+          if(avatarType==='emoji') {
+            avatarValue=avatarValue.slice(0,16)||'🚀';
+          } else if(avatarType==='image'||avatarType==='generated'||avatarType==='preset') {
+            if(avatarValue.length>1500000) return send(400,{error:'Avatar rasmi hajmi juda katta (maksimum 1 MB).'});
+            if(avatarValue&&!/^(data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[a-z0-9+/=]+|preset:[a-z0-9_-]+)$/i.test(avatarValue)) {
+              return send(400,{error:'Avatar rasmi formati noto‘g‘ri.'});
+            }
+          } else {
+            avatarValue='';
+          }
+          const bio=data.bio!==undefined?str(data.bio,240):user.bio;
+          const title=data.title!==undefined?str(data.title,80):user.title;
+          const updated=store.updateProfile(user.id,{name,avatarType,avatarValue,avatarBg,bio,title});
+          return send(200,{ok:true,user:updated});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/profile/generate-avatar') {
+          const data=await body(req);
+          const allowedStyles=new Set(['cosmic','cyber','pixel','geometric','aurora','bot']);
+          const style=allowedStyles.has(data.style)?data.style:'cosmic';
+          const allowedBgs=new Set(['cosmic','emerald','sunset','ocean','gold','crimson','neon','midnight']);
+          const bg=allowedBgs.has(data.bg)?data.bg:'cosmic';
+          const seed=str(data.seed||user.name||user.email,120)||'life-ai';
+          const symbol=str(data.symbol,8);
+          const allRecords=store.list(user.id);
+          const goalsList=allRecords.filter(r=>r.type==='goal');
+          const goalsAvg=goalsList.length?Math.round(goalsList.reduce((s,r)=>s+(Number(r.data.progress)||0),0)/goalsList.length):0;
+          const stats={
+            journals:allRecords.filter(r=>r.type==='journal').length,
+            tasksDone:allRecords.filter(r=>r.type==='task'&&r.data.done).length,
+            goalsAvg,
+            memories:allRecords.filter(r=>r.type==='memory').length,
+          };
+          const generated=generateProceduralAvatar({style,seed,bg,symbol,stats});
+          return send(200,generated);
+        }
         if(req.method==='DELETE'&&url.pathname==='/api/data') {await body(req);store.deleteRecords(user.id);return send(200,{ok:true});}
         if(req.method==='DELETE'&&url.pathname==='/api/account') {await body(req);store.deleteAccount(user.id);return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
         const match=url.pathname.match(/^\/api\/records\/(journal|goal|task|memory|audio)(?:\/([a-f0-9-]+))?$/);

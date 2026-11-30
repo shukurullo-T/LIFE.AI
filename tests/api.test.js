@@ -25,6 +25,17 @@ test('accounts, private records, chat, export, and deletion work together', asyn
   assert.equal(changed.data.data.progress,65);
   const audio=await request('/api/records/audio',{method:'POST',cookie:a.cookie,data:{title:'Sinov',data:'data:audio/webm;codecs=opus;base64,QUJD'}});
   assert.equal(audio.status,201);
+  const profileEmoji=await request('/api/profile',{method:'PATCH',cookie:a.cookie,data:{name:'Ali Valiyev',avatarType:'emoji',avatarValue:'🚀',avatarBg:'emerald',title:'AI Dasturchi',bio:'Har kuni 1% yaxshiroq'}});
+  assert.equal(profileEmoji.status,200);
+  assert.equal(profileEmoji.data.user.avatarType,'emoji');
+  assert.equal(profileEmoji.data.user.avatarValue,'🚀');
+  assert.equal(profileEmoji.data.user.avatarBg,'emerald');
+  assert.equal(profileEmoji.data.user.title,'AI Dasturchi');
+  const genAvatar=await request('/api/profile/generate-avatar',{method:'POST',cookie:a.cookie,data:{style:'cyber',bg:'emerald',seed:'ali-seed',symbol:'⚡'}});
+  assert.equal(genAvatar.status,200);
+  assert.equal(genAvatar.data.ok,true);
+  assert.match(genAvatar.data.dataUri,/^data:image\/svg\+xml;base64,/);
+  assert.ok(genAvatar.data.rank.level>=1);
   const bootstrap=await request('/api/bootstrap',{cookie:a.cookie});
   assert.equal(bootstrap.data.records.find(x=>x.id===audio.data.id).data.data,undefined);
   assert.equal((await request('/api/records/audio/'+audio.data.id,{cookie:a.cookie})).data.data.data,'data:audio/webm;codecs=opus;base64,QUJD');
