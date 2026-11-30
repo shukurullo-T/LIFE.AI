@@ -38,7 +38,7 @@ function App(){
         result=completed||{text:liveText,mode:'ai'};
       }else result=await response.json();
       await reload();setLiveReply('');if(page==='voice')speak(result.text);
-    }catch(e){setLiveReply('');setChatText(text);notice(e instanceof TypeError?'LIFE AI serveriga ulanib bo‘lmadi. Server ishlayotganini tekshiring.':e.message);}finally{setBusy(false);}
+    }catch(e){setLiveReply('');setChatText(text);notice(e instanceof TypeError?'Backend serveriga ulanib bo‘lmadi. Renderda loyiha Web Service sifatida ishga tushganini tekshiring.':e.message);}finally{setBusy(false);}
   }
   function speak(text){if(!('speechSynthesis'in window)){notice('Brauzeringiz ovozli o‘qishni qo‘llamaydi.');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=voices.find(x=>x.voiceURI===voiceURI)||voices.find(x=>x.lang.toLowerCase().startsWith('uz'));if(v)u.voice=v;u.lang=v?.lang||'uz-UZ';speechSynthesis.speak(u);}
   function dictate(){const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){notice('Ovozdan matnga o‘tkazish bu brauzerda mavjud emas.');return;}if(listening){recognition.current?.stop();return;}const r=new Speech();recognition.current=r;r.lang='uz-UZ';r.interimResults=false;r.onresult=e=>setChatText(x=>(x+' '+e.results[0][0].transcript).trim());r.onerror=()=>{setListening(false);notice('Mikrofonga ruxsat yoki ovozni aniqlashni tekshiring.');};r.onend=()=>setListening(false);try{r.start();setListening(true);}catch{notice('Mikrofonni ishga tushirib bo‘lmadi.');}}

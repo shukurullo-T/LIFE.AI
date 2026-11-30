@@ -40,5 +40,5 @@ export function Auth({ onAuth }) {
         error && h('div', { className: 'error', role: 'alert', 'aria-live': 'polite' }, error),
         h('button', { type: 'submit', className: 'button primary auth-submit', disabled: busy }, busy ? 'Kuting...' : mode === 'register' ? 'Akkaunt yaratish' : 'Kirish')),
       h('p', { className: 'auth-switch' }, mode === 'register' ? 'Akkauntingiz bormi? ' : 'Akkauntingiz yo‘qmi? ', h('button', { type: 'button', className: 'text-button', onClick: changeMode }, mode === 'register' ? 'Kirish' : 'Ro‘yxatdan o‘tish')),
-      h('div', { className: 'privacy-note' }, h(Icon, { name: 'memory', size: 16 }), ' Ushbu versiyada ma’lumotlar shu kompyuterda saqlanadi.'))));
+      h('div', { className: 'privacy-note' }, h(Icon, { name: 'memory', size: 16 }), ' Ma’lumotlar LIFE AI serverida saqlanadi; bepul hostingda doimiy saqlanish kafolati yo‘q.'))));
 }
