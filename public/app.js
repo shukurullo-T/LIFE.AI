@@ -19,7 +19,7 @@ function App() {
     [busy, setBusy] = useState(false),
     [chatError, setChatError] = useState(''),
     [aiConfigured, setAiConfigured] = useState(false),
-    [aiConsent, setAiConsent] = useState(false),
+    [aiConsent, setAiConsent] = useState(localStorage.getItem('life-ai-consent') === 'true'),
     [theme, setTheme] = useState(localStorage.getItem('life-theme') || 'dark'),
     [period, setPeriod] = useState('week'),
     [selectedDay, setSelectedDay] = useState(today()),
@@ -65,6 +65,10 @@ function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('life-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('life-ai-consent', aiConsent ? 'true' : 'false');
+  }, [aiConsent]);
 
   useEffect(() => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

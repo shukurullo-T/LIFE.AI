@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve, extname, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStorage } from './storage.js';
-import { answer } from './assistant.js';
+import { answer, detectAiProvider } from './assistant.js';
 import { generateProceduralAvatar, computeProfileRank } from './profile-engine.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
@@ -22,8 +22,8 @@ function todayInTashkent() {
 function hasExplicitWriteIntent(text,kind) {
   const query=text.toLowerCase().replace(/[‘’`]/g,"'");
   if(/(qoshma|qo'shma|yaratma|saqlama|yozma|kiritma|qilma|qoyma|qo'yma|emas|xohlamayman|don't|do not|never)/.test(query)) return false;
-  if(kind==='task') return /(vazifa|topshiriq)/.test(query)&&/(qosh|qo'sh|yarat|saqla|belgila)/.test(query);
-  return /(kundalik|kundalig|jurnal|qayd)/.test(query)&&/(saqla|yoz|qayd|kirit)/.test(query);
+  if(kind==='task') return /(vazifa|topshiriq)/.test(query)&&/(qosh|qo'sh|yarat|saqla|belgila|yoz)/.test(query);
+  return (/(kundalik|kundalig|jurnal|qayd)/.test(query)&&/(saqla|yoz|qayd|kirit)/.test(query)) || /(dars qil|o'qidim|oqidim|to'g'riladim|togrladim)/.test(query);
 }
 function validated(type,d) {
   if(!d||typeof d!=='object') throw Error('Ma’lumot noto‘g‘ri.');
@@ -36,7 +36,8 @@ function validated(type,d) {
 }
 async function body(req) { let raw='',size=0; for await(const chunk of req){size+=chunk.length;if(size>6500000) throw Error('Ma’lumot hajmi juda katta.');raw+=chunk;} try{return JSON.parse(raw||'{}')}catch{throw Error('JSON noto‘g‘ri.')} }
 
-export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','life-ai.sqlite'),apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL}={}) {
+export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','life-ai.sqlite'),apiKey=process.env.GEMINI_API_KEY||process.env.GROQ_API_KEY||process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL}={}) {
+  let activeApiKey=apiKey, activeModel=model;
   const store=createStorage(database), attempts=new Map();
   const server=createServer(async(req,res)=>{
     const send=(status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
@@ -71,7 +72,17 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             goalsAvg,
             memories:allRecords.filter(r=>r.type==='memory').length,
           });
-          return send(200,{user,records,aiConfigured:!!apiKey,profileRank});
+          const aiProvider=detectAiProvider(activeApiKey,activeModel);
+          return send(200,{user,records,aiConfigured:!!activeApiKey,aiProvider,profileRank});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/ai-config') {
+          const data=await body(req);
+          const newKey=str(data.apiKey,300);
+          const newModel=str(data.model,80);
+          activeApiKey=newKey;
+          if(newModel) activeModel=newModel;
+          const aiProvider=detectAiProvider(activeApiKey,activeModel);
+          return send(200,{ok:true,aiConfigured:!!activeApiKey,aiProvider});
         }
         if(req.method==='GET'&&url.pathname==='/api/export') return send(200,{exportedAt:new Date().toISOString(),user,records:store.list(user.id)});
         if(req.method==='POST'&&url.pathname==='/api/chat') {
@@ -90,12 +101,12 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             createTask:({title,date})=>{const record=store.add(user.id,'task',validated('task',{title,date:date||'',done:false}));return {title:record.data.title,date:record.data.date||null};},
             saveJournal:journal=>{const record=store.add(user.id,'journal',validated('journal',{...journal,date:journal.date||today}));return {date:record.data.date,text:record.data.text};},
           };
-          if(apiKey&&data.consent===true) {
+          if(activeApiKey&&data.consent===true) {
             res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
             res.flushHeaders();
             const sendEvent=(type,payload={})=>res.write(`data: ${JSON.stringify({type,...payload})}\n\n`);
             try {
-              const result=await answer(text,records,apiKey,model,data.consent,actions,sendEvent);
+              const result=await answer(text,records,activeApiKey,activeModel,data.consent,actions,sendEvent);
               store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
               sendEvent('complete',result);
             } catch {
@@ -104,7 +115,7 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             res.end();
             return;
           }
-          const result=await answer(text,records,apiKey,model,data.consent,actions);
+          const result=await answer(text,records,activeApiKey,activeModel,data.consent,actions);
           store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
           return send(200,result);
         }
