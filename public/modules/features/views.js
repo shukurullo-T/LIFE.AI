@@ -3,7 +3,349 @@ export function createViews(ctx) {
   function Stat({icon,label,value,sub,color}){return h('div',{className:'stat-card'},h('div',{className:'stat-top'},h('span',{className:'stat-icon '+color},h(Icon,{name:icon,size:19})),h('span',{className:'stat-spark'},'✧')),h('div',{className:'stat-label'},label),h('strong',{className:'stat-value'},value),h('div',{className:'stat-sub'},sub));}
   function WeekChart(){const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return {key,label:weekdays[d.getDay()],value:journals.filter(j=>j.data.date===key).reduce((s,j)=>s+(Number(j.data.studyMinutes)||0),0)}});const max=Math.max(60,...days.map(x=>x.value));return h('div',{className:'chart'},h('div',{className:'chart-grid'},h('span',null,displayHours(max)),h('span',null,displayHours(Math.round(max/2))),h('span',null,'0 d')),h('div',{className:'bars'},days.map(d=>h('div',{className:'bar-wrap',key:d.key,title:`${d.key}: ${displayHours(d.value)}`},h('div',{className:'bar-track'},h('div',{className:'bar',style:{height:`${Math.max(d.value?4:0,Math.round(d.value/max*100))}%`}})),h('span',null,d.label)))));}
   function TaskLine({item,key}){return h('div',{key,className:'task-line'},h('button',{className:'check-box '+(item.data.done?'checked':''),'aria-label':item.data.done?'Bajarilmadi deb belgilash':'Bajarildi deb belgilash',onClick:()=>save('task',{...item.data,done:!item.data.done},item.id)},item.data.done&&h(Icon,{name:'check',size:14})),h('div',{className:'task-text '+(item.data.done?'done':'')},h('strong',null,item.data.title),h('small',null,item.data.date?dateLabel(item.data.date):'Sana belgilanmagan')),h('button',{className:'mini-icon',onClick:()=>remove('task',item.id),'aria-label':'Vazifani o‘chirish'},h(Icon,{name:'trash',size:16})));}
-  function Dashboard(){return h(React.Fragment,null,h('div',{className:'greeting-row'},h('div',null,h('div',{className:'eyebrow'},'SHAXSIY RIVOJLANISH MAKONI'),h('h1',null,'Salom, ',user.name,' ',h('span',{className:'wave'},'✦')),h('p',null,'Bugun o‘zingiz uchun qanday qadam tashlaysiz?')),h('div',{className:'today-chip'},h('span',{className:'dot'}),dateLabel(today()))),h('div',{className:'hero'},h('div',{className:'hero-copy'},h('div',{className:'hero-tag'},h(Icon,{name:'spark',size:14}),' SIZNING KUNLIK HAMROHINGIZ'),h('h2',null,'Har kun — yangi ',h('span',null,'imkoniyat.')),h('p',null,'Fikrlaringizni yozib boring, maqsadlaringizga yaqinlashing va o‘sishingizni kuzating.'),h('div',{className:'hero-buttons'},h(Button,{icon:'plus',onClick:()=>navigate('journal')},'Kunni qayd etish'),h(Button,{kind:'ghost',onClick:()=>navigate('chat')},'AI bilan suhbat'))),h('div',{className:'hero-art','aria-hidden':'true'},h('div',{className:'halo halo1'}),h('div',{className:'halo halo2'}),h('div',{className:'halo halo3'}),h('div',{className:'hero-core'},h(Icon,{name:'spark',size:40})),h('i',{className:'planet p1'}),h('i',{className:'planet p2'}))),h('div',{className:'stats-grid'},Stat({icon:'journal',label:'Bugungi o‘qish',value:displayHours(studied),sub:'Kundalik yozuvlaridan',color:'purple'}),Stat({icon:'tasks',label:'Bajarilgan vazifalar',value:`${done} / ${tasks.length}`,sub:'Barcha vazifalar',color:'blue'}),Stat({icon:'goals',label:'Maqsadlar o‘sishi',value:`${avg}%`,sub:'O‘rtacha bajarilish',color:'pink'}),Stat({icon:'memory',label:'Kundalik yozuvlar',value:journals.length,sub:'Saqlangan qaydlar',color:'teal'})),h('div',{className:'dashboard-grid'},h(Panel,{title:'O‘qish faolligi',aside:h('span',{className:'panel-caption'},'Oxirgi 7 kun')},h('p',{className:'panel-sub'},'Kundalikka kiritilgan o‘qish vaqti'),WeekChart()),h(Panel,{title:'Vazifalar',aside:h('button',{className:'text-button',onClick:()=>navigate('tasks')},'Hammasi')},tasks.length?tasks.slice(0,4).map(t=>TaskLine({key:t.id,item:t})):h(Empty,{icon:'tasks',title:'Vazifalar hali yo‘q',detail:'Birinchi vazifangizni qo‘shing.'}),h(Button,{kind:'outline',icon:'plus',className:'full',onClick:()=>navigate('tasks')},'Vazifa qo‘shish'))),h('div',{className:'dashboard-grid lower'},h(Panel,{title:'Maqsadlarim',aside:h('button',{className:'text-button',onClick:()=>navigate('goals')},'Barchasi')},goals.length?goals.slice(0,2).map(g=>h('div',{className:'goal-mini',key:g.id},h('div',null,h('strong',null,g.data.title),h('b',null,`${g.data.progress}%`)),h('div',{className:'progress'},h('i',{style:{width:g.data.progress+'%'}})))):h(Empty,{icon:'goals',title:'Maqsadlaringizni belgilang',detail:'Kichik qadamdan boshlang.'})),h(Panel,{title:'LIFE AI bilan birga',className:'insight-panel'},h('div',{className:'insight'},h('div',{className:'insight-icon'},h(Icon,{name:'spark'})),h('div',null,h('strong',null,'O‘zingizga vaqt ajrating'),h('p',null,journals.length?'Yozuvlaringizga qaytib, nimalar sizga yaxshi ta’sir qilganini ko‘rib chiqing.':'Bugungi kuningiz haqida bir necha so‘z yozishdan boshlang.'),h('button',{className:'text-button',onClick:()=>navigate('chat')},'Suhbatni boshlash'))))));}
+  function MiniSparkline({ values = [], highlightIndex = 5 }) {
+    const bars = values.length ? values : [28, 42, 35, 58, 46, 95, 62, 48, 70, 52, 64];
+    const max = Math.max(1, ...bars);
+    return h('div', { className: 'wope-sparkline', 'aria-hidden': 'true' },
+      bars.map((val, idx) => {
+        const pct = Math.max(18, Math.round((val / max) * 100));
+        return h('i', {
+          key: idx,
+          className: idx === highlightIndex ? 'is-peak' : '',
+          style: { height: `${pct}%` },
+        });
+      })
+    );
+  }
+
+  function DonutVisual({ totalStudy, totalWork, totalSport, totalSleepMin }) {
+    const raw = [
+      { key: 'study', label: 'O‘qish', color: '#9c7cff', val: totalStudy },
+      { key: 'work', label: 'Ish', color: '#5ce1a0', val: totalWork },
+      { key: 'sport', label: 'Sport', color: '#47d4ff', val: totalSport },
+      { key: 'sleep', label: 'Uyqu', color: '#ff8a7a', val: totalSleepMin },
+    ];
+    const sum = raw.reduce((s, item) => s + item.val, 0);
+    const segments = sum > 0
+      ? raw.map(item => ({ ...item, pct: Math.max(8, Math.round((item.val / sum) * 100)) }))
+      : [
+          { key: 'study', label: 'O‘qish', color: '#9c7cff', pct: 34 },
+          { key: 'work', label: 'Ish', color: '#5ce1a0', pct: 26 },
+          { key: 'sport', label: 'Sport', color: '#47d4ff', pct: 20 },
+          { key: 'sleep', label: 'Uyqu', color: '#ff8a7a', pct: 20 },
+        ];
+    const normTotal = segments.reduce((s, item) => s + item.pct, 0) || 100;
+    const radius = 38;
+    const circ = 2 * Math.PI * radius;
+    let offset = 0;
+
+    return h('div', { className: 'wope-visual-stage' },
+      h('div', { className: 'wope-window-frame' },
+        h('div', { className: 'wope-window-bar' },
+          h('span', { className: 'wope-dot' }),
+          h('span', { className: 'wope-dot' }),
+          h('span', { className: 'wope-dot' }),
+          h('span', { className: 'wope-window-address' }, 'life-ai://kunlik-balans')
+        ),
+        h('div', { className: 'wope-window-body' },
+          h('div', { className: 'wope-donut-row' },
+            h('svg', { className: 'wope-donut-svg', viewBox: '0 0 100 100', 'aria-hidden': 'true' },
+              h('circle', { cx: 50, cy: 50, r: radius, fill: 'none', stroke: 'rgba(156,124,255,0.12)', strokeWidth: 13 }),
+              segments.map(seg => {
+                const len = (seg.pct / normTotal) * circ;
+                const dash = `${Math.max(2, len - 4)} ${circ}`;
+                const node = h('circle', {
+                  key: seg.key,
+                  cx: 50,
+                  cy: 50,
+                  r: radius,
+                  fill: 'none',
+                  stroke: seg.color,
+                  strokeWidth: 13,
+                  strokeLinecap: 'round',
+                  strokeDasharray: dash,
+                  strokeDashoffset: -offset,
+                  transform: 'rotate(-90 50 50)',
+                });
+                offset += len;
+                return node;
+              })
+            ),
+            h('div', { className: 'wope-donut-legend' },
+              raw.map(item =>
+                h('div', { key: item.key, className: 'wope-legend-item' },
+                  h('i', { style: { background: item.color, boxShadow: `0 0 8px ${item.color}` } }),
+                  h('span', null, item.label),
+                  h('b', null, displayHours(item.val))
+                )
+              )
+            )
+          ),
+          h('div', { className: 'wope-skeleton-lines', 'aria-hidden': 'true' },
+            h('span', { className: 'sk-line w-85' }),
+            h('span', { className: 'sk-line w-65' }),
+            h('div', { className: 'sk-grid' },
+              h('span', null), h('span', null), h('span', null),
+              h('span', null), h('span', null), h('span', null)
+            )
+          )
+        )
+      ),
+      h('button', {
+        type: 'button',
+        className: 'wope-float-orb orb-left',
+        onClick: () => navigate('analytics'),
+        title: 'Statistika sahifasi',
+        'aria-label': 'Statistika sahifasiga o‘tish',
+      }, h(Icon, { name: 'analytics', size: 20 })),
+      h('button', {
+        type: 'button',
+        className: 'wope-float-orb orb-right',
+        onClick: () => navigate('journal'),
+        title: 'Kundalik sahifasi',
+        'aria-label': 'Kundalik sahifasiga o‘tish',
+      }, h(Icon, { name: 'journal', size: 20 })),
+      h('button', {
+        type: 'button',
+        className: 'wope-float-orb orb-bottom',
+        onClick: () => navigate('chat'),
+        title: 'AI Suhbat',
+        'aria-label': 'AI suhbat sahifasiga o‘tish',
+      }, h(Icon, { name: 'spark', size: 20 }))
+    );
+  }
+
+  function Dashboard() {
+    const totalStudy = journals.reduce((s, j) => s + (Number(j.data.studyMinutes) || 0), 0);
+    const totalWork = journals.reduce((s, j) => s + (Number(j.data.workMinutes) || 0), 0);
+    const totalSport = journals.reduce((s, j) => s + (Number(j.data.sportMinutes) || 0), 0);
+    const totalSleepHours = journals.reduce((s, j) => s + (Number(j.data.sleepHours) || 0), 0);
+
+    const last11Days = Array.from({ length: 11 }, (_, idx) => {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() - 10 + idx);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const dayJournals = journals.filter(j => j.data.date === key);
+      const studyAndWork = dayJournals.reduce((s, j) => s + (Number(j.data.studyMinutes) || 0) + (Number(j.data.workMinutes) || 0), 0);
+      const dayTasks = tasks.filter(t => (t.data.date || t.created_at.slice(0, 10)) === key).length;
+      return {
+        studyAndWork: studyAndWork || (15 + ((idx * 17) % 45)),
+        taskScore: dayTasks ? dayTasks * 30 : (20 + ((idx * 23) % 50)),
+      };
+    });
+
+    const combinedRows = [
+      ...journals.map(j => ({
+        id: j.id,
+        kind: 'journal',
+        title: j.data.text,
+        date: j.data.date,
+        volume: displayHours((Number(j.data.studyMinutes) || 0) + (Number(j.data.workMinutes) || 0)),
+        intent: 'Kundalik qayd',
+        badge: j.data.mood || 'Barqaror',
+        badgeTone: ['Ajoyib', 'Yaxshi'].includes(j.data.mood) ? 'green' : j.data.mood === 'Xafa' ? 'red' : 'purple',
+        position: `${Number(j.data.sleepHours) || 7}s`,
+        rank: `${Number(j.data.sportMinutes) || 0}d`,
+        change: `+${(Number(j.data.studyMinutes) || 0) || 15}d`,
+        changeTone: 'green',
+        raw: j,
+      })),
+      ...tasks.map(t => ({
+        id: t.id,
+        kind: 'task',
+        title: t.data.title,
+        date: t.data.date || t.created_at.slice(0, 10),
+        volume: t.data.done ? 'Bajarilgan' : 'Jarayonda',
+        intent: 'Vazifa',
+        badge: t.data.done ? '100%' : 'Ochiq',
+        badgeTone: t.data.done ? 'green' : 'amber',
+        position: t.data.done ? '1' : '2',
+        rank: t.data.done ? '100%' : '50%',
+        change: t.data.done ? '+1' : '0',
+        changeTone: t.data.done ? 'green' : 'neutral',
+        raw: t,
+      })),
+    ].slice(0, 8);
+
+    const previewRows = [
+      { id: 'p1', kind: 'preview', title: 'AI va Dasturlash amaliyoti', volume: '2 s 30 d', intent: 'Kundalik qayd', badge: 'A’lo', badgeTone: 'green', position: '1', rank: '95%', change: '+30d', changeTone: 'green', spark: [30, 45, 40, 65, 95, 70, 55, 60, 50, 75, 68] },
+      { id: 'p2', kind: 'preview', title: 'Ingliz tili va Kitob mutolaasi', volume: '1 s 15 d', intent: 'Maqsad', badge: 'Fokus', badgeTone: 'purple', position: '2', rank: '88%', change: '+15d', changeTone: 'green', spark: [25, 35, 60, 50, 88, 65, 45, 55, 70, 60, 72] },
+      { id: 'p3', kind: 'preview', title: 'Ertalabki sport va yugurish', volume: '45 d', intent: 'Odat', badge: 'Yuqori', badgeTone: 'green', position: '3', rank: '100%', change: '+1', changeTone: 'green', spark: [40, 50, 45, 70, 60, 92, 55, 65, 75, 68, 80] },
+    ];
+
+    const tableRows = combinedRows.length ? combinedRows : previewRows;
+
+    return h(React.Fragment, null,
+      h('div', { className: 'greeting-row' },
+        h('div', null,
+          h('div', { className: 'eyebrow' }, 'SHAXSIY INTELLEKTUAL MAKON'),
+          h('h1', null, 'Salom, ', user.name, ' ', h('span', { className: 'wave' }, '✦')),
+          h('p', null, 'Kunlik faolligingiz, maqsadlaringiz va AI tahlili yagona kosmik panelda.')
+        ),
+        h('div', { className: 'wope-top-actions' },
+          h(Button, { icon: 'plus', onClick: () => navigate('journal') }, 'Kunni qayd etish'),
+          h(Button, { kind: 'outline', icon: 'spark', onClick: () => navigate('chat') }, 'AI suhbat'),
+          h('div', { className: 'today-chip' }, h('span', { className: 'dot' }), dateLabel(today()))
+        )
+      ),
+
+      h('div', { className: 'wope-bento-top' },
+        h('section', { className: 'wope-card wope-card-left' },
+          h('div', { className: 'wope-card-copy' },
+            h('h2', null, 'Kunlik Tahlil', h('br'), '— Shaxsiy Balans'),
+            h('p', null, 'O‘qish, ish, sport va uyqu vaqtlaringiz manbalarini tahlil qilib, kunlik strategiyangizni kuchaytiring.')
+          ),
+          DonutVisual({
+            totalStudy,
+            totalWork,
+            totalSport,
+            totalSleepMin: Math.round(totalSleepHours * 60),
+          })
+        ),
+
+        h('section', { className: 'wope-card wope-card-right' },
+          h('div', { className: 'wope-explore-bar' },
+            h('button', { type: 'button', className: 'wope-domain-select', onClick: () => navigate('journal') },
+              h('span', null, 'kundalik.ai'),
+              h('small', null, '⌄')
+            ),
+            h('button', { type: 'button', className: 'wope-domain-select', onClick: () => navigate('goals') },
+              h('span', null, 'maqsadlar.uz'),
+              h('small', null, '⌄')
+            ),
+            h('div', { className: 'wope-locale-pill' },
+              h('span', { className: 'wope-flag' }, '🇺🇿'),
+              h('span', null, 'UZ, o‘z'),
+              h('small', null, '⌄')
+            ),
+            h('button', { type: 'button', className: 'wope-explore-btn', onClick: () => navigate('analytics') }, 'Tahlil')
+          ),
+
+          h('div', { className: 'wope-pill-tabs', role: 'tablist' },
+            [
+              ['week', '7 kunlik dinamika'],
+              ['month', `30 kunlik tarix (${journals.length})`],
+              ['year', `maqsadlar o‘sishi (${avg}%)`],
+            ].map(([key, label]) =>
+              h('button', {
+                key,
+                type: 'button',
+                className: 'wope-pill-tab ' + (period === key ? 'active' : ''),
+                onClick: () => setPeriod(key),
+              }, label)
+            )
+          ),
+
+          h('div', { className: 'wope-matrix-box' },
+            h('div', { className: 'wope-matrix-head' },
+              h('span', null),
+              h('span', null, 'Hajm'),
+              h('span', null, 'Trend'),
+              h('span', null, 'Daraja'),
+              h('span', null, 'Ko‘rsatkich'),
+              h('span', null, 'O‘sish')
+            ),
+            h('div', { className: 'wope-matrix-row', onClick: () => navigate('journal') },
+              h('span', { className: 'wope-row-icon' }, h(Icon, { name: 'journal', size: 16 })),
+              h('strong', null, displayHours(totalStudy + totalWork || studied)),
+              MiniSparkline({ values: last11Days.map(d => d.studyAndWork), highlightIndex: 5 }),
+              h('span', { className: 'wope-pos-cell' }, h('i', { className: 'wope-dashed-ring' }), journals.length || 1),
+              h('span', { className: 'wope-rank-cell' }, displayHours(studied)),
+              h('span', { className: 'wope-badge green' }, `+${studied || 25}d`)
+            ),
+            h('div', { className: 'wope-matrix-row', onClick: () => navigate('tasks') },
+              h('span', { className: 'wope-row-icon' }, h(Icon, { name: 'goals', size: 16 })),
+              h('strong', null, `${done} / ${tasks.length} ta`),
+              MiniSparkline({ values: last11Days.map(d => d.taskScore), highlightIndex: 6 }),
+              h('span', { className: 'wope-pos-cell' }, h('i', { className: 'wope-dashed-ring' }), goals.length || 1),
+              h('span', { className: 'wope-rank-cell' }, `${avg}%`),
+              h('span', { className: 'wope-badge ' + (done > 0 ? 'green' : 'purple') }, done > 0 ? `+${done}` : `${avg}%`)
+            )
+          ),
+
+          h('div', { className: 'wope-right-copy' },
+            h('h2', null, 'Maqsad va Odatlar Dinamikasi'),
+            h('p', null, 'Kundalik o‘qish vaqtingiz, bajarilgan vazifalar va uzoq muddatli maqsadlaringiz o‘rtasidagi o‘sish ko‘rsatkichlarini solishtiring.')
+          )
+        )
+      ),
+
+      h('section', { className: 'wope-card wope-table-card' },
+        h('div', { className: 'wope-table-toolbar' },
+          h('div', { className: 'wope-toolbar-left' },
+            h('span', { className: 'wope-site-tag' }, '🇺🇿 life-ai.uz (UZ) ⌄'),
+            h('button', { type: 'button', className: 'wope-tool-btn', onClick: () => navigate('journal') }, '+ Kundalik yozish'),
+            h('button', { type: 'button', className: 'wope-tool-btn', onClick: () => navigate('tasks') }, '+ Vazifa qo‘shish'),
+            h('button', { type: 'button', className: 'wope-tool-btn', onClick: () => navigate('goals') }, '+ Maqsad qo‘shish')
+          ),
+          h('div', { className: 'wope-toolbar-right' },
+            !combinedRows.length && h('span', { className: 'wope-preview-pill' }, 'Namuna ko‘rinish — o‘z yozuvlaringizni qo‘shing')
+          )
+        ),
+
+        h('div', { className: 'wope-table-subbar' },
+          h('strong', null, `${journals.length + tasks.length} ta faol qayd`, h('span', { className: 'muted small' }, ` · ${goals.length} ta maqsad · ${memories.length} ta AI xotira`)),
+          h('div', { className: 'wope-subbar-actions' },
+            h('button', { type: 'button', className: 'wope-meta-link', onClick: () => navigate('calendar') }, 'Kalendar'),
+            h('button', { type: 'button', className: 'wope-meta-link', onClick: () => navigate('memory') }, 'AI Xotira')
+          )
+        ),
+
+        h('div', { className: 'wope-table-wrap' },
+          h('table', { className: 'wope-table' },
+            h('thead', null,
+              h('tr', null,
+                h('th', null, 'Faoliyat / Qayd'),
+                h('th', null, 'Hajm'),
+                h('th', null, 'Trend'),
+                h('th', null, 'Turkum'),
+                h('th', null, 'Holat'),
+                h('th', null, 'O‘rin'),
+                h('th', null, 'Natija'),
+                h('th', null, 'O‘sish'),
+                h('th', null, 'Manba / Amal')
+              )
+            ),
+            h('tbody', null,
+              tableRows.map((row, idx) =>
+                h('tr', { key: row.id },
+                  h('td', { className: 'wope-td-title' },
+                    row.kind === 'task' && h('button', {
+                      type: 'button',
+                      className: 'check-box ' + (row.raw.data.done ? 'checked' : ''),
+                      onClick: () => save('task', { ...row.raw.data, done: !row.raw.data.done }, row.raw.id),
+                      'aria-label': 'Holatni o‘zgartirish',
+                    }, row.raw.data.done && h(Icon, { name: 'check', size: 13 })),
+                    h('span', { className: row.kind === 'task' && row.raw.data.done ? 'is-done' : '' }, row.title)
+                  ),
+                  h('td', { className: 'wope-td-strong' }, row.volume),
+                  h('td', null, MiniSparkline({ values: row.spark, highlightIndex: (idx + 4) % 9 })),
+                  h('td', { className: 'wope-td-muted' }, row.intent),
+                  h('td', null, h('span', { className: `wope-badge ${row.badgeTone}` }, row.badge)),
+                  h('td', null, h('span', { className: 'wope-pos-cell' }, h('i', { className: 'wope-dashed-ring' }), row.position)),
+                  h('td', { className: 'wope-td-strong' }, row.rank),
+                  h('td', null, h('span', { className: `wope-badge ${row.changeTone}` }, row.change)),
+                  h('td', { className: 'wope-td-url' },
+                    h('button', {
+                      type: 'button',
+                      className: 'wope-url-link',
+                      onClick: () => navigate(row.kind === 'task' ? 'tasks' : 'journal'),
+                    }, '🔗 ', dateLabel(row.date || today()))
+                  )
+                )
+              )
+            )
+          )
+        ),
+
+        h('div', { className: 'wope-table-foot' },
+          h('span', null, `JAMI QAYDLAR: ${journals.length + tasks.length} TA`),
+          h('span', null, `MAQSADLAR O‘RTACHA: ${avg}% · BUGUNGI O‘QISH: ${displayHours(studied)}`)
+        )
+      )
+    );
+  }
   const header=(eyebrow,heading,description)=>h('div',{className:'page-heading'},h('div',{className:'eyebrow'},eyebrow),h('h1',null,heading),h('p',null,description));
   const editButtons=(type,r)=>h('div',{className:'row-actions'},h('button',{className:'mini-icon',onClick:()=>{setEditing({type,...r});window.scrollTo({top:0,behavior:'smooth'});},'aria-label':'Tahrirlash'},h(Icon,{name:'edit',size:16})),h('button',{className:'mini-icon',onClick:()=>remove(type,r.id),'aria-label':'O‘chirish'},h(Icon,{name:'trash',size:16})));
   const formSubmit=type=>async e=>{e.preventDefault();const form=e.currentTarget,data=Object.fromEntries(new FormData(form));if(type==='task')data.done=editing?.type===type?editing.data.done:false;const ok=await save(type,data,editing?.type===type?editing.id:null);if(ok)form.reset();};

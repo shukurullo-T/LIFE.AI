@@ -6,3 +6,766 @@
 /* Regular interface text stays legible at normal browser zoom. */
 body{font-size:16px}.nav-item{font-size:14px}.button{font-size:14px}.field{font-size:14px}.panel h2{font-size:16px}.panel-sub,.stat-label,.stat-sub,.task-text strong,.task-text small,.entry p,.entry-meta,.entry-date,.insight p,.empty p,.top-date,.panel-caption,.text-button,.small,.chat-side p,.prompt-button,.consent,.bubble p,.report-line,.setting-row,.auth-card>p,.privacy-note{font-size:13px}.greeting-row p,.page-heading p,.hero p{font-size:14px}.empty strong,.insight strong,.entry strong{font-size:14px}.stat-value{font-size:23px}.stat-card{min-height:150px}.topbar-left strong{font-size:14px}input:not([type=checkbox]),textarea,select{font-size:16px}.eyebrow,.nav-label{font-size:11px}.hero-tag{font-size:11px}.side-badge strong,.side-badge p,.side-profile strong,.side-profile small{font-size:12px}
 .voice-response{padding:12px 14px;margin:12px 0 16px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}.voice-response strong{font-size:13px;color:#a99afe}.voice-response p{margin:8px 0 0;font-size:14px;color:var(--soft)}
+
+
+/* ==========================================================================
+   Wope Cosmic Glassmorphism Bento Grid & Inner Workspace Theme
+   ========================================================================== */
+:root {
+  --bg: #070510;
+  --sidebar: #0a0718;
+  --panel: rgba(18, 14, 36, 0.78);
+  --panel2: rgba(27, 21, 52, 0.72);
+  --line: rgba(154, 130, 255, 0.16);
+  --text: #f3f1ff;
+  --muted: #8e89ab;
+  --soft: #c0bce0;
+  --accent: #9577ff;
+  --input: rgba(11, 8, 24, 0.85);
+  --shadow: 0 24px 64px rgba(2, 1, 8, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 22% 18%, rgba(126, 87, 255, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 78% 26%, rgba(105, 213, 171, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 52% 82%, rgba(118, 82, 245, 0.12) 0%, transparent 50%);
+  background-attachment: fixed;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, rgba(13, 10, 27, 0.95) 0%, rgba(8, 6, 18, 0.98) 100%);
+  border-right: 1px solid rgba(156, 132, 255, 0.14);
+  backdrop-filter: blur(18px);
+}
+
+.topbar {
+  background: rgba(8, 6, 18, 0.78);
+  border-bottom: 1px solid rgba(156, 132, 255, 0.14);
+  backdrop-filter: blur(16px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.nav-item.active {
+  color: #efeaff;
+  background: linear-gradient(90deg, rgba(138, 104, 255, 0.26), rgba(105, 213, 171, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 20px rgba(122, 92, 255, 0.18);
+}
+
+.panel,
+.stat-card {
+  position: relative;
+  background:
+    radial-gradient(circle at 85% 12%, rgba(145, 112, 255, 0.1) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(22, 17, 42, 0.86) 0%, rgba(12, 9, 25, 0.92) 100%);
+  border: 1px solid rgba(158, 134, 255, 0.18);
+  border-radius: 16px;
+  box-shadow:
+    0 22px 55px rgba(2, 1, 10, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.wope-top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Top 2-Column Bento Grid */
+.wope-bento-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.wope-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 28px 30px;
+  background:
+    radial-gradient(1.5px 1.5px at 14% 24%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
+    radial-gradient(1px 1px at 76% 18%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 62% 72%, rgba(185, 162, 255, 0.45) 50%, transparent 100%),
+    radial-gradient(1px 1px at 28% 82%, rgba(105, 213, 171, 0.4) 50%, transparent 100%),
+    radial-gradient(ellipse at 50% 60%, rgba(124, 88, 246, 0.18) 0%, rgba(44, 29, 98, 0.1) 45%, transparent 72%),
+    linear-gradient(180deg, rgba(21, 16, 40, 0.92) 0%, rgba(10, 8, 22, 0.96) 100%);
+  border: 1px solid rgba(164, 140, 255, 0.2);
+  box-shadow:
+    0 26px 70px rgba(2, 0, 10, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.wope-card-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.wope-card-copy h2,
+.wope-right-copy h2 {
+  font-size: 23px;
+  line-height: 1.24;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #f6f4ff;
+  margin: 0 0 10px;
+}
+
+.wope-card-copy p,
+.wope-right-copy p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #9691b5;
+  margin: 0;
+  max-width: 470px;
+}
+
+/* Left Card Floating Glass Window + Donut + 3D Floating Orbs */
+.wope-visual-stage {
+  position: relative;
+  padding: 16px 22px 24px;
+  display: grid;
+  place-items: center;
+}
+
+.wope-window-frame {
+  width: 100%;
+  border-radius: 15px;
+  padding: 14px 16px 18px;
+  background:
+    radial-gradient(circle at 40% 35%, rgba(146, 112, 255, 0.22) 0%, rgba(36, 26, 74, 0.45) 60%, rgba(16, 12, 34, 0.85) 100%);
+  border: 1px solid rgba(176, 152, 255, 0.28);
+  box-shadow:
+    0 0 0 6px rgba(132, 98, 245, 0.05),
+    0 0 0 12px rgba(132, 98, 245, 0.025),
+    0 20px 50px rgba(5, 2, 18, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.wope-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 11px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(168, 146, 255, 0.14);
+}
+
+.wope-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(182, 165, 255, 0.35);
+}
+
+.wope-window-address {
+  margin-left: 8px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(196, 184, 248, 0.55);
+  background: rgba(15, 11, 32, 0.55);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(168, 146, 255, 0.12);
+}
+
+.wope-donut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.wope-donut-svg {
+  width: 96px;
+  height: 96px;
+  filter: drop-shadow(0 0 14px rgba(145, 112, 255, 0.35));
+  flex-shrink: 0;
+}
+
+.wope-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+}
+
+.wope-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #cdc8ec;
+}
+
+.wope-legend-item i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.wope-legend-item span {
+  flex: 1;
+  color: #9e99be;
+}
+
+.wope-legend-item b {
+  font-size: 11.5px;
+  color: #f2efff;
+}
+
+.wope-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 6px;
+}
+
+.sk-line {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(164, 142, 255, 0.24), rgba(164, 142, 255, 0.08));
+}
+
+.sk-line.w-85 { width: 85%; }
+.sk-line.w-65 { width: 65%; }
+
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.sk-grid span {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(164, 142, 255, 0.14);
+}
+
+/* Floating 3D Circular Glass Orbs */
+.wope-float-orb {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #e6dfff;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(178, 152, 255, 0.48), rgba(66, 48, 128, 0.82) 65%, rgba(28, 20, 58, 0.95));
+  border: 1px solid rgba(204, 186, 255, 0.42);
+  box-shadow:
+    0 12px 28px rgba(4, 2, 14, 0.8),
+    0 0 22px rgba(142, 108, 255, 0.35),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(10px);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+
+.wope-float-orb:hover {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow:
+    0 16px 32px rgba(4, 2, 14, 0.9),
+    0 0 30px rgba(105, 213, 171, 0.55),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5);
+}
+
+.wope-float-orb.orb-left {
+  left: 4px;
+  bottom: 42px;
+}
+
+.wope-float-orb.orb-right {
+  right: 4px;
+  top: 48px;
+}
+
+.wope-float-orb.orb-bottom {
+  right: 42px;
+  bottom: 4px;
+}
+
+/* Right Bento Card: Explore Selector Bar + Glowing Pill Tabs + Matrix */
+.wope-card-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.wope-explore-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(24, 18, 46, 0.78);
+  border: 1px solid rgba(164, 142, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.wope-domain-select,
+.wope-locale-pill {
+  flex: 1;
+  min-width: 115px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: rgba(14, 10, 29, 0.75);
+  border: 1px solid rgba(160, 138, 255, 0.16);
+  color: #dcd7f8;
+  font-size: 12.5px;
+}
+
+.wope-domain-select:hover {
+  border-color: rgba(160, 138, 255, 0.45);
+  color: #ffffff;
+}
+
+.wope-explore-btn {
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(132, 104, 238, 0.35), rgba(78, 58, 162, 0.45));
+  border: 1px solid rgba(182, 162, 255, 0.38);
+  color: #f5f2ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.wope-explore-btn:hover {
+  background: linear-gradient(180deg, rgba(148, 118, 255, 0.5), rgba(92, 68, 188, 0.6));
+}
+
+/* Glowing Pill Tabs with Neon Purple Underglow */
+.wope-pill-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  position: relative;
+}
+
+.wope-pill-tab {
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #b4aed6;
+  background: rgba(32, 24, 62, 0.72);
+  border: 1px solid rgba(164, 140, 255, 0.22);
+  transition: all 0.25s;
+}
+
+.wope-pill-tab:hover {
+  color: #ffffff;
+  border-color: rgba(180, 158, 255, 0.48);
+}
+
+.wope-pill-tab.active {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(154, 122, 255, 0.58) 0%, rgba(102, 72, 214, 0.78) 100%);
+  border-color: rgba(212, 196, 255, 0.75);
+  box-shadow:
+    0 10px 28px -3px rgba(142, 104, 255, 0.75),
+    0 0 18px rgba(152, 118, 255, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Comparison Matrix Box */
+.wope-matrix-box {
+  border-radius: 15px;
+  padding: 14px 18px;
+  background: rgba(20, 15, 40, 0.76);
+  border: 1px solid rgba(164, 140, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.wope-matrix-head,
+.wope-matrix-row {
+  display: grid;
+  grid-template-columns: 32px 1.1fr 1.2fr 0.8fr 0.9fr 0.7fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.wope-matrix-head {
+  font-size: 11.5px;
+  color: #8c86ad;
+  padding: 0 10px 10px;
+}
+
+.wope-matrix-row {
+  padding: 11px 10px;
+  border-radius: 10px;
+  background: rgba(13, 10, 28, 0.65);
+  border: 1px solid rgba(154, 132, 255, 0.12);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.wope-matrix-row:last-child {
+  margin-bottom: 0;
+}
+
+.wope-matrix-row:hover {
+  background: rgba(28, 22, 56, 0.75);
+  border-color: rgba(168, 144, 255, 0.35);
+}
+
+.wope-row-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: rgba(145, 112, 255, 0.14);
+  color: #c7b8ff;
+}
+
+/* Mini Vertical Bar Sparkline */
+.wope-sparkline {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+  padding: 2px 0;
+}
+
+.wope-sparkline i {
+  display: block;
+  width: 3px;
+  border-radius: 3px;
+  background: rgba(152, 134, 220, 0.32);
+}
+
+.wope-sparkline i.is-peak {
+  background: #c8b6ff;
+  box-shadow: 0 0 10px #a688ff, 0 0 4px #ffffff;
+}
+
+.wope-pos-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #dcd8f6;
+}
+
+.wope-dashed-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(176, 158, 245, 0.55);
+  display: inline-block;
+}
+
+.wope-rank-cell {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f1eeff;
+}
+
+/* Glowing Status Badges (+2, A'lo, etc.) */
+.wope-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.wope-badge.green {
+  color: #65ebb0;
+  background: rgba(46, 184, 126, 0.16);
+  border: 1px solid rgba(88, 228, 166, 0.38);
+  box-shadow: 0 0 14px rgba(72, 214, 152, 0.22);
+}
+
+.wope-badge.purple {
+  color: #cbbaff;
+  background: rgba(138, 104, 255, 0.18);
+  border: 1px solid rgba(168, 140, 255, 0.38);
+  box-shadow: 0 0 14px rgba(138, 104, 255, 0.22);
+}
+
+.wope-badge.red {
+  color: #ff8e9e;
+  background: rgba(214, 68, 92, 0.18);
+  border: 1px solid rgba(242, 104, 126, 0.36);
+}
+
+.wope-badge.amber {
+  color: #ffd27d;
+  background: rgba(218, 158, 48, 0.16);
+  border: 1px solid rgba(245, 190, 88, 0.34);
+}
+
+.wope-badge.neutral {
+  color: #9e99be;
+  background: rgba(142, 134, 178, 0.14);
+  border: 1px solid rgba(158, 150, 196, 0.22);
+}
+
+/* Bottom Full-Width Wope Cosmic Data Table Card */
+.wope-table-card {
+  padding: 20px 24px;
+}
+
+.wope-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(160, 138, 255, 0.14);
+}
+
+.wope-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wope-site-tag {
+  font-size: 12px;
+  color: #b5afd6;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(14, 10, 30, 0.65);
+  border: 1px solid rgba(158, 136, 255, 0.16);
+}
+
+.wope-tool-btn {
+  font-size: 12px;
+  color: #cfc9f0;
+  background: rgba(30, 23, 58, 0.65);
+  border: 1px solid rgba(164, 142, 255, 0.2);
+  border-radius: 8px;
+  padding: 5px 11px;
+  transition: all 0.2s;
+}
+
+.wope-tool-btn:hover {
+  color: #ffffff;
+  background: rgba(138, 104, 255, 0.28);
+  border-color: rgba(184, 164, 255, 0.48);
+}
+
+.wope-preview-pill {
+  font-size: 11.5px;
+  color: #69e5ad;
+  background: rgba(54, 192, 134, 0.12);
+  border: 1px solid rgba(86, 224, 164, 0.3);
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+
+.wope-table-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.wope-subbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.wope-meta-link {
+  background: none;
+  border: 0;
+  color: #9e98c4;
+  font-size: 12.5px;
+  padding: 0;
+}
+
+.wope-meta-link:hover {
+  color: #efeaff;
+  text-decoration: underline;
+}
+
+.wope-table-wrap {
+  overflow-x: auto;
+}
+
+.wope-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wope-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 11.5px;
+  color: #8882ab;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(158, 136, 255, 0.16);
+  white-space: nowrap;
+}
+
+.wope-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid rgba(158, 136, 255, 0.09);
+  color: #d7d2f4;
+  vertical-align: middle;
+}
+
+.wope-table tbody tr {
+  transition: background 0.18s;
+}
+
+.wope-table tbody tr:hover {
+  background: rgba(142, 108, 255, 0.07);
+}
+
+.wope-td-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+  color: #f3f0ff;
+  max-width: 290px;
+}
+
+.wope-td-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wope-td-title span.is-done {
+  text-decoration: line-through;
+  color: #7e799e;
+}
+
+.wope-td-strong {
+  font-weight: 600;
+  color: #f2efff;
+  white-space: nowrap;
+}
+
+.wope-td-muted {
+  color: #928cb4;
+  white-space: nowrap;
+}
+
+.wope-url-link {
+  background: none;
+  border: 0;
+  color: #9892bc;
+  font-size: 12px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.wope-url-link:hover {
+  color: #d6cbff;
+  text-decoration: underline;
+}
+
+.wope-table-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 14px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #7c779e;
+}
+
+/* Light theme compatibility for Wope Bento cards */
+:root[data-theme=light] body {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(138, 104, 255, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 80% 30%, rgba(105, 213, 171, 0.08) 0%, transparent 45%);
+}
+
+:root[data-theme=light] .sidebar,
+:root[data-theme=light] .topbar {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: #e4e0f5;
+}
+
+:root[data-theme=light] .panel,
+:root[data-theme=light] .stat-card,
+:root[data-theme=light] .wope-card {
+  background: #ffffff;
+  border-color: #e2ddf5;
+  box-shadow: 0 14px 36px rgba(80, 62, 150, 0.07);
+}
+
+:root[data-theme=light] .wope-card-copy h2,
+:root[data-theme=light] .wope-right-copy h2,
+:root[data-theme=light] .wope-td-title,
+:root[data-theme=light] .wope-td-strong,
+:root[data-theme=light] .wope-rank-cell {
+  color: #231e3d;
+}
+
+:root[data-theme=light] .wope-window-frame,
+:root[data-theme=light] .wope-explore-bar,
+:root[data-theme=light] .wope-matrix-box {
+  background: #f7f5ff;
+  border-color: #e0daf7;
+}
+
+:root[data-theme=light] .wope-matrix-row,
+:root[data-theme=light] .wope-domain-select,
+:root[data-theme=light] .wope-locale-pill {
+  background: #ffffff;
+  border-color: #e4dff8;
+  color: #2f2950;
+}
+
+@media (max-width: 1080px) {
+  .wope-bento-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .wope-card {
+    padding: 20px 16px;
+  }
+  .wope-donut-row {
+    flex-direction: column;
+  }
+  .wope-matrix-head {
+    display: none;
+  }
+  .wope-matrix-row {
+    grid-template-columns: 28px 1fr auto;
+    row-gap: 8px;
+  }
+}
