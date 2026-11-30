@@ -1,5 +1,780 @@
-.password-input-wrap{position:relative;width:100%}
-.password-input-wrap input{padding-right:48px!important}
-.password-visibility{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:36px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--soft)}
-.password-visibility:hover{color:var(--text);border-color:#8776e7}
-.password-visibility:focus-visible{outline:2px solid #a999ff;outline-offset:2px}
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+}
+.password-input-wrap input {
+  padding-right: 48px !important;
+}
+.password-visibility {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #2b2e2b;
+  border-radius: 7px;
+  background: #1b1d1b;
+  color: #a4a8a4;
+}
+.password-visibility:hover {
+  color: #f2f5f2;
+  border-color: #84bc80;
+}
+.password-visibility:focus-visible {
+  outline: 2px solid #84bc80;
+  outline-offset: 2px;
+}
+
+/* Treize-Grammes inspired 3D Hero & Auth Entry for LIFE AI */
+.tg-auth-shell {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 26% 58%, rgba(132, 188, 128, 0.065) 0%, transparent 45%),
+    radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.025) 0%, transparent 50%),
+    #111211;
+  color: #f3f4f3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+}
+
+.tg-frame {
+  width: min(1440px, 100%);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 34px 56px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Header */
+.tg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  z-index: 10;
+}
+
+.tg-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  background: transparent;
+  border: 0;
+  color: #f5f6f5;
+  padding: 4px 0;
+  text-align: left;
+}
+
+.tg-logo-svg {
+  color: #f5f6f5;
+  flex-shrink: 0;
+}
+
+.tg-brand-divider {
+  width: 1px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.tg-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+}
+
+.tg-brand-text strong {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #f5f6f5;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.tg-brand-text strong sup {
+  font-size: 10px;
+  font-weight: 400;
+  color: #a6aba6;
+  margin-top: 1px;
+}
+
+.tg-brand-text small {
+  font-size: 16px;
+  font-weight: 400;
+  color: #d6dad6;
+  letter-spacing: -0.02em;
+}
+
+/* Top-right Pill Bar */
+.tg-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  background: #161716;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.tg-nav-pill {
+  background: #222422;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  color: #d7dad7;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 11px 16px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.tg-nav-pill:hover,
+.tg-nav-pill.is-selected {
+  background: #2b2e2b;
+  color: #ffffff;
+  border-color: rgba(134, 194, 130, 0.4);
+}
+
+.tg-chevron {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 1;
+  transform: translateY(-1px);
+  transition: transform 0.2s;
+}
+
+.tg-chevron.up {
+  transform: rotate(180deg) translateY(1px);
+}
+
+.tg-nav-cta {
+  background: #222422;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #eef1ee;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 18px 5px 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.tg-nav-cta:hover {
+  background: #2b2e2b;
+  border-color: rgba(135, 196, 131, 0.5);
+  transform: translateY(-1px);
+}
+
+.tg-cta-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #98d394, #76b272);
+  color: #111311;
+  display: inline-grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(134, 194, 130, 0.35);
+  flex-shrink: 0;
+}
+
+/* Main Split Content */
+.tg-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: stretch;
+  gap: 0;
+  margin-top: 28px;
+}
+
+.tg-center-line {
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(255, 255, 255, 0.1) 12%,
+    rgba(255, 255, 255, 0.1) 88%,
+    transparent 100%
+  );
+}
+
+/* Left Column: 3D Diagonal Toggle Switch */
+.tg-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 36px 20px 10px;
+  position: relative;
+}
+
+.tg-3d-stage {
+  --rx: 14deg;
+  --ry: -16deg;
+  --gx: 35%;
+  --gy: 28%;
+  width: 440px;
+  height: 440px;
+  display: grid;
+  place-items: center;
+  perspective: 1200px;
+  user-select: none;
+}
+
+.tg-switch-3d {
+  position: relative;
+  width: 210px;
+  height: 426px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 999px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(42deg);
+  transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.3, 1);
+  cursor: pointer;
+}
+
+.tg-switch-3d:focus-visible {
+  outline: 2px solid #96d192;
+  outline-offset: 12px;
+}
+
+/* Deep cast shadow on floor */
+.tg-switch-floor-shadow {
+  position: absolute;
+  inset: 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.85);
+  filter: blur(28px);
+  transform: translate3d(-24px, 28px, -28px);
+  pointer-events: none;
+}
+
+/* 3D Volumetric Extrusion Layers for Capsule */
+.tg-capsule-extrusion {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.tg-capsule-extrusion.layer-1 {
+  transform: translateZ(-20px);
+  background: linear-gradient(135deg, #4b6d48, #354f33);
+  box-shadow: -12px 18px 34px rgba(0, 0, 0, 0.78);
+}
+
+.tg-capsule-extrusion.layer-2 {
+  transform: translateZ(-15px);
+  background: linear-gradient(135deg, #567d53, #3f5d3d);
+}
+
+.tg-capsule-extrusion.layer-3 {
+  transform: translateZ(-10px);
+  background: linear-gradient(135deg, #648f60, #4b6d49);
+}
+
+.tg-capsule-extrusion.layer-4 {
+  transform: translateZ(-5px);
+  background: linear-gradient(135deg, #74a370, #587e55);
+}
+
+/* Raised Beveled Rim of the Green Capsule */
+.tg-capsule-body {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  padding: 13px;
+  transform-style: preserve-3d;
+  background: linear-gradient(135deg, #b5e0b0 0%, #89bd85 38%, #679664 78%, #4f774d 100%);
+  box-shadow:
+    inset 2px 3px 5px rgba(235, 255, 232, 0.65),
+    inset -3px -4px 7px rgba(34, 56, 33, 0.75),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Recessed Inner Track */
+.tg-capsule-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(circle at var(--gx) var(--gy), rgba(212, 248, 208, 0.34) 0%, transparent 58%),
+    linear-gradient(160deg, #7eb17a 0%, #8ec28a 46%, #77a973 100%);
+  box-shadow:
+    inset 6px 8px 16px rgba(24, 44, 23, 0.58),
+    inset -4px -5px 12px rgba(208, 245, 204, 0.42),
+    inset 0 0 0 1.5px rgba(45, 74, 44, 0.38);
+}
+
+/* Subtle Matte Micro-Texture Overlay */
+.tg-capsule-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 0.75px, transparent 0.75px);
+  background-size: 4px 4px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.tg-track-marker {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%) rotateZ(-42deg);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(28, 49, 27, 0.36);
+  pointer-events: none;
+}
+
+.tg-track-marker.marker-top {
+  top: 44px;
+}
+
+.tg-track-marker.marker-bottom {
+  bottom: 44px;
+}
+
+/* 3D Cylindrical Black Puck / Knob */
+.tg-puck-3d {
+  position: absolute;
+  left: 13px;
+  width: 158px;
+  height: 158px;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  transition:
+    top 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bottom-left standby position (matching screenshot) */
+.tg-switch-3d.is-off .tg-puck-3d {
+  top: 226px;
+  transform: translateZ(4px);
+}
+
+/* Top-right activated position */
+.tg-switch-3d.is-on .tg-puck-3d {
+  top: 14px;
+  transform: translateZ(8px);
+}
+
+.tg-switch-3d:hover .tg-puck-3d {
+  transform: translateZ(10px) scale(1.015);
+}
+
+/* Cast shadow of puck inside the green track */
+.tg-puck-cast-shadow {
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: rgba(12, 24, 11, 0.72);
+  filter: blur(12px);
+  transform: translate3d(-12px, 16px, -2px);
+  pointer-events: none;
+}
+
+/* 3D Cylinder Side Walls of the Black Puck */
+.tg-puck-extrusion {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.tg-puck-extrusion.p-layer-1 {
+  transform: translateZ(4px);
+  background: linear-gradient(135deg, #222422, #0a0b0a);
+  box-shadow: -6px 10px 18px rgba(0, 0, 0, 0.65);
+}
+
+.tg-puck-extrusion.p-layer-2 {
+  transform: translateZ(10px);
+  background: linear-gradient(135deg, #272927, #0f100f);
+}
+
+.tg-puck-extrusion.p-layer-3 {
+  transform: translateZ(16px);
+  background: linear-gradient(135deg, #2d302d, #121312);
+}
+
+/* Top Face of the Black Cylindrical Puck */
+.tg-puck-top {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: translateZ(22px) rotateZ(-42deg);
+  background:
+    radial-gradient(circle at 32% 26%, #313431 0%, #191b19 52%, #0e0f0e 100%);
+  box-shadow:
+    inset 2px 3px 6px rgba(255, 255, 255, 0.2),
+    inset -4px -5px 10px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(0, 0, 0, 0.85);
+  display: grid;
+  place-items: center;
+  color: #e9ece9;
+}
+
+.tg-switch-3d.is-on .tg-puck-top {
+  box-shadow:
+    inset 2px 3px 6px rgba(164, 230, 158, 0.35),
+    inset -4px -5px 10px rgba(0, 0, 0, 0.9),
+    0 0 18px rgba(140, 210, 135, 0.35);
+  color: #9de098;
+}
+
+.tg-puck-arrow {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s;
+}
+
+.tg-puck-arrow.is-active {
+  transform: rotate(180deg);
+}
+
+.tg-3d-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #7c827c;
+  margin-top: 8px;
+}
+
+.tg-hint-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6f9e6c;
+  box-shadow: 0 0 10px rgba(134, 194, 130, 0.5);
+}
+
+.tg-hint-dot.on {
+  background: #9be396;
+  box-shadow: 0 0 14px #9be396;
+}
+
+/* Right Column: Editorial Typography + Auth Flow */
+.tg-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 12px 24px 68px;
+  gap: 28px;
+}
+
+.tg-hero-top {
+  margin-top: 8px;
+}
+
+.tg-eyebrow {
+  color: #79aa75;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  margin: 0 0 22px;
+}
+
+.tg-serif-title {
+  font-family: Georgia, "Times New Roman", ui-serif, serif;
+  font-weight: 400;
+  font-size: clamp(46px, 5.2vw, 76px);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  color: #f4f6f4;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tg-serif-title span {
+  display: block;
+}
+
+/* Quick Hero Action Buttons when 3D switch is in Standby */
+.tg-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 6px 0;
+}
+
+.tg-inline-trigger {
+  background: #1c1e1c;
+  border: 1px solid rgba(136, 196, 132, 0.35);
+  color: #f0f3f0;
+  border-radius: 999px;
+  padding: 7px 20px 7px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.tg-inline-trigger:hover {
+  background: #252825;
+  border-color: #8cc988;
+  transform: translateY(-1px);
+}
+
+.tg-ghost-trigger {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #b4b9b4;
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-size: 13px;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.tg-ghost-trigger:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Features Preview Box */
+.tg-features-box {
+  background: #171917;
+  border: 1px solid rgba(134, 194, 130, 0.22);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tg-features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tg-feature-card {
+  background: #1f221f;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 11px;
+  padding: 13px;
+}
+
+.tg-feature-card strong {
+  display: block;
+  font-size: 13px;
+  color: #96d192;
+  margin-bottom: 6px;
+}
+
+.tg-feature-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b5bab5;
+}
+
+/* Auth Form Panel (Revealed when 3D Switch is ON) */
+.tg-auth-panel {
+  background: #171917;
+  border: 1px solid rgba(134, 194, 130, 0.28);
+  border-radius: 16px;
+  padding: 20px 22px;
+  max-width: 470px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  animation: tgFadeIn 0.28s ease-out;
+}
+
+@keyframes tgFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tg-auth-tabs {
+  display: inline-flex;
+  background: #111211;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 16px;
+}
+
+.tg-auth-tab {
+  background: transparent;
+  border: 0;
+  color: #979c97;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 7px;
+}
+
+.tg-auth-tab.active {
+  background: #252825;
+  color: #f3f6f3;
+}
+
+.tg-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.tg-auth-form .field {
+  color: #b7bcb7;
+  font-size: 12px;
+}
+
+.tg-auth-form input:not([type=checkbox]) {
+  background: #111311;
+  border: 1px solid #2a2d2a;
+  color: #f2f5f2;
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-size: 14px;
+}
+
+.tg-auth-form input:not([type=checkbox]):focus {
+  border-color: #84bc80;
+  outline: none;
+}
+
+.tg-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.tg-submit-btn {
+  background: #232623;
+  border: 1px solid rgba(134, 194, 130, 0.45);
+  color: #f4f7f4;
+  border-radius: 999px;
+  padding: 6px 20px 6px 7px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.tg-submit-btn:hover {
+  background: #2d312d;
+  transform: translateY(-1px);
+}
+
+.tg-switch-mode-link {
+  background: none;
+  border: 0;
+  color: #89be85;
+  font-size: 12px;
+  padding: 0;
+}
+
+.tg-switch-mode-link:hover {
+  text-decoration: underline;
+}
+
+/* Bottom Two-Column Editorial Footer (matching screenshot) */
+.tg-bottom-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  max-width: 560px;
+  padding-top: 12px;
+}
+
+.tg-col-primary,
+.tg-col-secondary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.tg-col-primary {
+  color: #c2c6c2;
+}
+
+.tg-col-secondary {
+  color: #6d716d;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1080px) {
+  .tg-frame {
+    padding: 24px 28px 32px;
+  }
+  .tg-right {
+    padding-left: 36px;
+  }
+  .tg-3d-stage {
+    width: 360px;
+    height: 380px;
+  }
+  .tg-switch-3d {
+    transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(42deg) scale(0.86);
+  }
+}
+
+@media (max-width: 860px) {
+  .tg-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .tg-nav {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .tg-main {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .tg-center-line {
+    display: none;
+  }
+  .tg-left {
+    padding: 10px 0;
+  }
+  .tg-right {
+    padding: 10px 0 24px;
+  }
+  .tg-features-grid,
+  .tg-bottom-cols {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
