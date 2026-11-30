@@ -8,6 +8,7 @@ test('accounts, private records, chat, export, and deletion work together', asyn
   t.after(()=>{server.close();store.db.close();});
   const base=`http://127.0.0.1:${server.address().port}`;
   async function request(path,{method='GET',data,cookie}={}) {const res=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(cookie?{cookie}:{})},...(data===undefined?{}:{body:JSON.stringify(data)})});return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};}
+  const health=await request('/api/health');assert.equal(health.status,200);assert.equal(health.data.ok,true);
   const a=await request('/api/auth/register',{method:'POST',data:{name:'Ali',email:'ali@example.test',password:'supersecure1'}});
   const b=await request('/api/auth/register',{method:'POST',data:{name:'Vali',email:'vali@example.test',password:'supersecure2'}});
   assert.equal(a.status,201);assert.equal(b.status,201);

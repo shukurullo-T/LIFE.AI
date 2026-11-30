@@ -35,7 +35,7 @@ function validated(type,d) {
 }
 async function body(req) { let raw='',size=0; for await(const chunk of req){size+=chunk.length;if(size>6500000) throw Error('Ma’lumot hajmi juda katta.');raw+=chunk;} try{return JSON.parse(raw||'{}')}catch{throw Error('JSON noto‘g‘ri.')} }
 
-export function makeApp({database=join(root,'data','life-ai.sqlite'),apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL}={}) {
+export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','life-ai.sqlite'),apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL}={}) {
   const store=createStorage(database), attempts=new Map();
   const server=createServer(async(req,res)=>{
     const send=(status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
@@ -44,6 +44,7 @@ export function makeApp({database=join(root,'data','life-ai.sqlite'),apiKey=proc
       res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Referrer-Policy','no-referrer');
       res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
       if(url.pathname.startsWith('/api/')) {
+        if(req.method==='GET'&&url.pathname==='/api/health') return send(200,{ok:true,service:'life-ai'});
         if(!['GET','HEAD'].includes(req.method) && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(403,{error:'Manba tasdiqlanmadi.'});
         if(!['GET','HEAD'].includes(req.method) && !String(req.headers['content-type']||'').startsWith('application/json')) return send(415,{error:'JSON talab qilinadi.'});
         const token=cookie(req), user=token?store.userBySession(sha(token)):null;
@@ -108,4 +109,4 @@ export function makeApp({database=join(root,'data','life-ai.sqlite'),apiKey=proc
   });
   return {server,store};
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server}=makeApp();const port=Number(process.env.PORT||3000);server.listen(port,'127.0.0.1',()=>console.log(`LIFE AI: http://127.0.0.1:${server.address().port}`));}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server}=makeApp();const port=Number(process.env.PORT||3000),host=process.env.HOST||(process.env.NODE_ENV==='production'?'0.0.0.0':'127.0.0.1');server.listen(port,host,()=>console.log(`LIFE AI server listening at ${server.address().address}:${server.address().port}`));}

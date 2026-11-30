@@ -21,7 +21,7 @@ Hech qanday `npm install` talab qilinmaydi: ishlaydigan React kutubxonasi va uni
 
 ## 2. Hozir ishlaydigan imkoniyatlar
 
-- Email va parol bilan shu kompyuterda ro‘yxatdan o‘tish, kirish, chiqish; har bir akkaunt yozuvlari alohida.
+- Email va parol bilan akkaunt ochish, kirish va chiqish; email tasdiqlash xati yuborilmaydi, har bir akkaunt yozuvlari alohida saqlanadi.
 - Kundalik: sana, foydalanuvchi bildirgan kayfiyat, matn, o‘qish, ish, sport va uyqu miqdori; tahrirlash va o‘chirish.
 - Maqsadlar, bajarilish foizi, vazifalar, kalendar, xotiralar va ularni o‘zgartirish/o‘chirish.
 - O‘qish grafigi va bugungi, oxirgi 7, 30 va 365 kunlik yig‘ma hisobotlar. Vazifalar joriy holatiga qarab hisoblanadi; muddat kiritilmasa yaratilgan sana ishlatiladi. Maqsad foizlari foydalanuvchi tomonidan kiritiladi.
@@ -85,13 +85,12 @@ Yozuv API turlari: `journal`, `goal`, `task`, `memory`, `audio`. O‘zgartiruvch
 
 `npm test` buyrug‘i ikkita foydalanuvchi, ma’lumotlar ajratilishi, kundalik/maqsad saqlash, suhbat, eksport, o‘zgartirish va o‘chirishni xotiradagi alohida bazada tekshiradi.
 
-## 8. Serverga joylashtirish va keyingi bosqichlar
+## 8. Render va serverga joylashtirish
 
-Hozirgi server xavfsizlik uchun faqat `127.0.0.1` da tinglaydi. Internetga to‘g‘ridan-to‘g‘ri ochmang. Internetdagi haqiqiy ishga tushirishdan avval quyidagilarni bajaring:
+Bu loyiha frontend bilan birga REST API serverini ham ishga tushiradi. Render’da **Static Site emas, Web Service** sifatida joylashtiring: repo ildizi, build command `npm install`, start command `npm start`, health check path `/api/health`. Server Render bergan `PORT` qiymatini ishlatadi va production’da `0.0.0.0` ga bind qiladi; mahalliy ishga tushganda `127.0.0.1` da qoladi. `render.yaml` shu Web Service sozlamalarini Blueprint orqali yaratish uchun.
 
-1. PostgreSQL/Supabase adapterini amalga oshiring, ma’lumotlarni ko‘chirish va zaxiralashni tekshiring; barcha so‘rovlarni foydalanuvchi bo‘yicha ajrating. Google OAuth, emailni tekshirish va parolni tiklashni ishlab chiqing.
-2. Haqiqiy domenli, HTTPS yoqilgan Node.js server va doimiy baza tanlang. Reverse proxy ilovaga ichki tarmoqda murojaat qilsin; maxfiy kalitlar serverning muhit o‘zgaruvchilari orqali berilsin. Ishchi servis va baza uchun avtomatik qayta ishga tushirish hamda zaxira nusxa rejasini sozlang.
-3. Sessiyalarga `Secure` cookie, kuchli autentifikatsiya himoyasi, audit va mustaqil xavfsizlik tekshiruvi qo‘shing. Shaxsiy ma’lumotlar va ovozlarni shifrlash, saqlash muddatlari va tiklashni ishlab chiqing.
-4. Bir akkauntni telefon va noutbukda sinab ko‘ring; PWA ikonkalari, iOS o‘rnatish, uzilishdagi holatlar, foydalanuvchilar ajratilishi va AI/ovoz provayderlarini alohida tekshiring.
+`/api/health` manzilida `{"ok":true,"service":"life-ai"}` javobi chiqsa, API server ishga tushgan. Static Site esa `server/index.js` ni ishga tushirmaydi, shu sabab ro‘yxatdan o‘tish va kirish ishlamaydi.
 
-Hozircha telefon–noutbuk sinxronlash, bulutli ma’lumotlar bazasi, Google kirish, serverga chiqarish, maxsus STT/TTS API va yuqori sifatli o‘zbekcha erkak/ayol ovozlari **tayyor emas**. Bularga xizmat hisoblari, kalitlar va qo‘shimcha dasturlash kerak. Lokal hisob parolini unutganda tiklash funksiyasi ham hali yo‘q: parolni ishonchli joyda saqlang.
+**Bepul Render Web Service’da fayl tizimi vaqtinchalik.** U uxlaganda yoki qayta joylanganda SQLite bazasi, jumladan akkauntlar ham yo‘qolishi mumkin. Shu sabab bepul rejimda bu faqat MVP/demo; doimiy akkauntlar uchun PostgreSQL/Supabase adapteri yoki doimiy disk kerak. Render’da doimiy disk ulangan bo‘lsa, mount path ichidagi bazani saqlash uchun `DATABASE_PATH=/var/data/life-ai.sqlite` kabi server environment qiymatini kiriting. `.env` yoki `OPENAI_API_KEY` ni frontendga qo‘ymang.
+
+Internetdagi haqiqiy ishga tushirishdan oldin doimiy ma’lumotlar bazasi va zaxira nusxalarini sozlang, email tasdiqlash/parolni tiklash, sessiya xavfsizligi va maxfiy ma’lumotlar himoyasini kuchaytiring. Hozircha Google OAuth va maxsus STT/TTS API ulanmagan; lokal hisob parolini unutganda tiklash ham yo‘q.

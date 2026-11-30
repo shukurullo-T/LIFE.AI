@@ -13,7 +13,7 @@ export async function api(path, options = {}) {
     });
   } catch (error) {
     if (error instanceof TypeError) {
-      throw new Error('LIFE AI serveriga ulanib bo‘lmadi. Server ishlayotganini va API manzilini tekshiring.');
+      throw new Error('Backend serveriga ulanib bo‘lmadi. Renderda loyiha Web Service sifatida ishga tushganini tekshiring.');
     }
     throw error;
   }
