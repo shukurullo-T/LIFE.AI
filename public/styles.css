@@ -1165,3 +1165,32 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+
+/* LIFE AI Official LA Pulse Logo Styles */
+.logo-mark.la-brand-icon {
+  width: 44px;
+  height: 40px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.la-mark-svg {
+  filter: drop-shadow(0 4px 14px rgba(84, 56, 255, 0.35));
+}
+
+.la-wordmark b {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.la-ai-gradient {
+  background: linear-gradient(90deg, #00c6ff 0%, #5b38ff 55%, #a833ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  font-weight: 900;
+}

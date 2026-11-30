@@ -1,1 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="48" fill="#101125"/><circle cx="96" cy="96" r="54" fill="none" stroke="#745fff" stroke-width="5"/><circle cx="96" cy="96" r="38" fill="none" stroke="#5eafff" stroke-width="3" opacity=".7"/><path d="M64 101l22-23v43zm64 0l-22-23v43z" fill="#a99bff"/><circle cx="96" cy="96" r="9" fill="white"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200">
+  <defs>
+    <linearGradient id="la-blue" x1="15%" y1="100%" x2="85%" y2="0%">
+      <stop offset="0%" stop-color="#00d8ff"/>
+      <stop offset="52%" stop-color="#0072ff"/>
+      <stop offset="100%" stop-color="#1b46f2"/>
+    </linearGradient>
+    <linearGradient id="la-fold" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#0d269c"/>
+      <stop offset="45%" stop-color="#3329db"/>
+      <stop offset="100%" stop-color="#5d28ee"/>
+    </linearGradient>
+    <linearGradient id="la-purple-left" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#8b46ff"/>
+      <stop offset="100%" stop-color="#4e23d6"/>
+    </linearGradient>
+    <linearGradient id="la-purple-right" x1="15%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#4512bc"/>
+      <stop offset="55%" stop-color="#7522ee"/>
+      <stop offset="100%" stop-color="#a833ff"/>
+    </linearGradient>
+    <linearGradient id="la-spark" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3f37e6"/>
+      <stop offset="100%" stop-color="#9e47ff"/>
+    </linearGradient>
+    <filter id="pulse-glow" x="-20%" y="-30%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#5ce8ff" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+
+  <!-- Left L Ribbon -->
+  <path d="M 76 34 H 104 L 68 138 C 63 152 54 166 40 166 C 24 166 17 151 23 132 L 50 54 C 55 41 64 34 76 34 Z" fill="url(#la-blue)"/>
+
+  <!-- Left A Arch Face -->
+  <path d="M 94 124 L 128 58 C 136 43 154 41 165 54 L 132 124 Z" fill="url(#la-purple-left)"/>
+
+  <!-- Right A Leg Face -->
+  <path d="M 165 54 C 169 59 173 65 176 72 L 218 166 H 176 L 158 128 H 134 C 127 128 123 132 120 138 L 106 166 H 82 L 132 124 Z" fill="url(#la-purple-right)"/>
+
+  <!-- Folded Bottom Base Connecting L and A -->
+  <path d="M 40 166 H 108 C 118 166 125 160 130 150 L 142 126 H 66 L 58 148 C 54 159 48 166 40 166 Z" fill="url(#la-fold)"/>
+
+  <!-- Glowing ECG / Heartbeat Pulse Line -->
+  <path d="M 28 118 H 105 L 111 111 L 119 133 L 131 82 L 141 121 L 149 113 L 156 118 L 196 117"
+        fill="none" stroke="#ffffff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#pulse-glow)"/>
+
+  <!-- Top-Right 4-Point AI Sparkle Star -->
+  <path d="M 186 16 Q 186 42 212 42 Q 186 42 186 68 Q 186 42 160 42 Q 186 42 186 16 Z" fill="url(#la-spark)"/>
+
+  <!-- 3 Digital Pixels -->
+  <rect x="195" y="15" width="7.5" height="7.5" rx="2" fill="#7a42f5"/>
+  <rect x="204" y="6" width="7.5" height="7.5" rx="2" fill="#8f54ff"/>
+  <rect x="207" y="18" width="7.5" height="7.5" rx="2" fill="#b47cff"/>
+</svg>

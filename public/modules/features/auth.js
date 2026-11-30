@@ -1,28 +1,10 @@
 import { api } from '../services/api.js';
-import { Icon, Field } from '../components/ui.js';
+import { Icon, Field, LifeAiMark } from '../components/ui.js';
 
 const { createElement: h, useState, useRef } = React;
 
 function BrandMark() {
-  return h('svg', {
-    className: 'tg-logo-svg',
-    width: 54,
-    height: 36,
-    viewBox: '0 0 54 36',
-    fill: 'none',
-    'aria-hidden': 'true',
-  },
-    h('path', { d: 'M3 4h5.5v28H3V4z', fill: 'currentColor' }),
-    h('path', { d: 'M3 4c4.5 0 7.5 2.6 7.5 6.5H3V4z', fill: 'currentColor' }),
-    h('rect', { x: 13, y: 3, width: 17, height: 30, rx: 8.5, fill: 'currentColor' }),
-    h('circle', { cx: 21.5, cy: 13.5, r: 4.3, fill: '#111211' }),
-    h('circle', { cx: 21.5, cy: 23, r: 4.3, fill: '#111211' }),
-    h('path', { d: 'M18 17.5h12v1.6H18z', fill: '#111211' }),
-    h('rect', { x: 34, y: 3, width: 17, height: 30, rx: 8.5, fill: 'currentColor' }),
-    h('circle', { cx: 42.5, cy: 13.5, r: 4.3, fill: '#111211' }),
-    h('circle', { cx: 42.5, cy: 23, r: 4.3, fill: '#111211' }),
-    h('path', { d: 'M42.5 17.2h8.5v2.2h-8.5z', fill: '#111211' })
-  );
+  return h(LifeAiMark, { size: 54, className: 'tg-logo-svg' });
 }
 
 function DiagonalArrow({ active }) {
@@ -122,7 +104,7 @@ export function Auth({ onAuth }) {
           h(BrandMark),
           h('span', { className: 'tg-brand-divider', 'aria-hidden': 'true' }),
           h('span', { className: 'tg-brand-text' },
-            h('strong', null, 'LIFE AI', h('sup', null, '®')),
+            h('strong', null, 'LIFE ', h('span', { className: 'la-ai-gradient' }, 'ΛI'), h('sup', null, '®')),
             h('small', null, 'shaxsiy makon')
           )
         ),

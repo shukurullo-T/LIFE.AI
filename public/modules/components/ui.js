@@ -161,6 +161,65 @@ export function Field({ label, children, wide }) {
   return h('label', { className: 'field ' + (wide ? 'wide' : '') }, h('span', null, label), children);
 }
 
+export function LifeAiMark({ size = 38, className = '' }) {
+  return h('svg', {
+    className: ('la-mark-svg ' + className).trim(),
+    width: size,
+    height: Math.round(size * 0.84),
+    viewBox: '0 0 240 200',
+    fill: 'none',
+    'aria-hidden': 'true',
+  },
+    h('defs', null,
+      h('linearGradient', { id: 'la-b', x1: '15%', y1: '100%', x2: '85%', y2: '0%' },
+        h('stop', { offset: '0%', stopColor: '#00d8ff' }),
+        h('stop', { offset: '52%', stopColor: '#0072ff' }),
+        h('stop', { offset: '100%', stopColor: '#1b46f2' })
+      ),
+      h('linearGradient', { id: 'la-f', x1: '0%', y1: '50%', x2: '100%', y2: '50%' },
+        h('stop', { offset: '0%', stopColor: '#0d269c' }),
+        h('stop', { offset: '45%', stopColor: '#3329db' }),
+        h('stop', { offset: '100%', stopColor: '#5d28ee' })
+      ),
+      h('linearGradient', { id: 'la-pl', x1: '20%', y1: '0%', x2: '80%', y2: '100%' },
+        h('stop', { offset: '0%', stopColor: '#8b46ff' }),
+        h('stop', { offset: '100%', stopColor: '#4e23d6' })
+      ),
+      h('linearGradient', { id: 'la-pr', x1: '15%', y1: '0%', x2: '90%', y2: '100%' },
+        h('stop', { offset: '0%', stopColor: '#4512bc' }),
+        h('stop', { offset: '55%', stopColor: '#7522ee' }),
+        h('stop', { offset: '100%', stopColor: '#a833ff' })
+      ),
+      h('linearGradient', { id: 'la-sp', x1: '0%', y1: '100%', x2: '100%', y2: '0%' },
+        h('stop', { offset: '0%', stopColor: '#3f37e6' }),
+        h('stop', { offset: '100%', stopColor: '#9e47ff' })
+      )
+    ),
+    h('path', { d: 'M 76 34 H 104 L 68 138 C 63 152 54 166 40 166 C 24 166 17 151 23 132 L 50 54 C 55 41 64 34 76 34 Z', fill: 'url(#la-b)' }),
+    h('path', { d: 'M 94 124 L 128 58 C 136 43 154 41 165 54 L 132 124 Z', fill: 'url(#la-pl)' }),
+    h('path', { d: 'M 165 54 C 169 59 173 65 176 72 L 218 166 H 176 L 158 128 H 134 C 127 128 123 132 120 138 L 106 166 H 82 L 132 124 Z', fill: 'url(#la-pr)' }),
+    h('path', { d: 'M 40 166 H 108 C 118 166 125 160 130 150 L 142 126 H 66 L 58 148 C 54 159 48 166 40 166 Z', fill: 'url(#la-f)' }),
+    h('path', {
+      d: 'M 28 118 H 105 L 111 111 L 119 133 L 131 82 L 141 121 L 149 113 L 156 118 L 196 117',
+      fill: 'none',
+      stroke: '#ffffff',
+      strokeWidth: 5.5,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    }),
+    h('path', { d: 'M 186 16 Q 186 42 212 42 Q 186 42 186 68 Q 186 42 160 42 Q 186 42 186 16 Z', fill: 'url(#la-sp)' }),
+    h('rect', { x: 195, y: 15, width: 7.5, height: 7.5, rx: 2, fill: '#7a42f5' }),
+    h('rect', { x: 204, y: 6, width: 7.5, height: 7.5, rx: 2, fill: '#8f54ff' }),
+    h('rect', { x: 207, y: 18, width: 7.5, height: 7.5, rx: 2, fill: '#b47cff' })
+  );
+}
+
 export function Logo() {
-  return h('div', { className: 'logo' }, h('div', { className: 'logo-mark' }, h(Icon, { name: 'spark', size: 18 })), h('div', null, h('b', null, 'LIFE ', h('span', null, 'AI')), h('small', null, 'PERSONAL INTELLIGENCE')));
+  return h('div', { className: 'logo' },
+    h('div', { className: 'logo-mark la-brand-icon' }, h(LifeAiMark, { size: 42 })),
+    h('div', { className: 'la-wordmark' },
+      h('b', null, 'LIFE ', h('span', { className: 'la-ai-gradient' }, 'ΛI')),
+      h('small', null, 'PERSONAL INTELLIGENCE')
+    )
+  );
 }
