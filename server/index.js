@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createStorage } from './storage.js';
 import { answer, detectAiProvider } from './assistant.js';
 import { generateProceduralAvatar, computeProfileRank } from './profile-engine.js';
+import { synthesizeUzbekSpeech, transcribeMuxlisaAudio, UZBEK_TTS_VOICES } from './tts-engine.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 if(existsSync(join(root,'.env'))) for(const line of readFileSync(join(root,'.env'),'utf8').split(/\r?\n/)) { const match=line.match(/^([A-Z_]+)=(.*)$/); if(match && !process.env[match[1]]) process.env[match[1]]=match[2].replace(/^['"]|['"]$/g,''); }
@@ -40,6 +41,10 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
   const store=createStorage(database), attempts=new Map();
   let activeApiKey=apiKey!==undefined?apiKey:(store.getSetting('ai_api_key')||process.env.GEMINI_API_KEY||process.env.GROQ_API_KEY||process.env.OPENAI_API_KEY||'');
   let activeModel=model!==undefined?model:(store.getSetting('ai_model')||process.env.GEMINI_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-pro');
+  let muxlisaKey=store.getSetting('muxlisa_api_key')||process.env.MUXLISA_API_KEY||'';
+  let voicelabKey=store.getSetting('voicelab_api_key')||process.env.VOICELAB_API_KEY||'';
+  let ttsProvider=store.getSetting('tts_provider')||process.env.TTS_PROVIDER||(muxlisaKey?'muxlisa':'voicelab');
+  let ttsVoice=store.getSetting('tts_voice')||process.env.TTS_VOICE||(ttsProvider==='muxlisa'?'0':'Gulnoza');
   const server=createServer(async(req,res)=>{
     const send=(status,data,headers={})=>{if(res.writableEnded)return;if(!res.headersSent)res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
     try {
@@ -81,7 +86,64 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             memories:allRecords.filter(r=>r.type==='memory').length,
           });
           const aiProvider=detectAiProvider(activeApiKey,activeModel);
-          return send(200,{user,records,aiConfigured:!!activeApiKey,aiProvider,profileRank});
+          const ttsConfig={
+            provider:ttsProvider,
+            voice:ttsVoice,
+            selectedId:`${ttsProvider}:${ttsVoice}`,
+            muxlisaConfigured:!!muxlisaKey,
+            voicelabConfigured:!!voicelabKey,
+            voices:UZBEK_TTS_VOICES,
+          };
+          return send(200,{user,records,aiConfigured:!!activeApiKey,aiProvider,ttsConfig,profileRank});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/tts-config') {
+          const data=await body(req);
+          if(data.selectedId&&String(data.selectedId).includes(':')) {
+            const [prov,v]=String(data.selectedId).split(':');
+            if(['neural','muxlisa','voicelab'].includes(prov)) {
+              ttsProvider=prov;
+              ttsVoice=v||'uz-UZ-MadinaNeural';
+              store.setSetting('tts_provider',ttsProvider);
+              store.setSetting('tts_voice',ttsVoice);
+            }
+          }
+          if(data.muxlisaKey!==undefined&&str(data.muxlisaKey,300)) {
+            muxlisaKey=str(data.muxlisaKey,300);
+            store.setSetting('muxlisa_api_key',muxlisaKey);
+          }
+          if(data.voicelabKey!==undefined&&str(data.voicelabKey,300)) {
+            voicelabKey=str(data.voicelabKey,300);
+            store.setSetting('voicelab_api_key',voicelabKey);
+          }
+          return send(200,{
+            ok:true,
+            ttsConfig:{
+              provider:ttsProvider,
+              voice:ttsVoice,
+              selectedId:`${ttsProvider}:${ttsVoice}`,
+              muxlisaConfigured:!!muxlisaKey,
+              voicelabConfigured:!!voicelabKey,
+              voices:UZBEK_TTS_VOICES,
+            },
+          });
+        }
+        if(req.method==='POST'&&url.pathname==='/api/tts') {
+          const data=await body(req);
+          const text=str(data.text,1800);
+          if(!text) return send(400,{error:'O‘qish uchun matn kiriting.'});
+          let prov=ttsProvider, voice=ttsVoice;
+          if(data.selectedId&&String(data.selectedId).includes(':')) {
+            const [p,v]=String(data.selectedId).split(':');
+            if(['muxlisa','voicelab'].includes(p)) { prov=p; voice=v; }
+          }
+          const result=await synthesizeUzbekSpeech({text,provider:prov,voice,muxlisaKey,voicelabKey});
+          return send(200,result);
+        }
+        if(req.method==='POST'&&url.pathname==='/api/stt') {
+          const data=await body(req);
+          if(!data.audio) return send(400,{error:'Audio yuborilmadi.'});
+          const result=await transcribeMuxlisaAudio(data.audio,muxlisaKey);
+          return send(200,result);
         }
         if(req.method==='POST'&&url.pathname==='/api/ai-config') {
           const data=await body(req);

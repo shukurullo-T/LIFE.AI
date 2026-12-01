@@ -1,5 +1,5 @@
 export function createViews(ctx) {
-  const { h, React, Icon, Button, Panel, Empty, Field, LifeAiMark, UserAvatar, AVATAR_BGS, AVATAR_EMOJIS, AVATAR_PRESETS, profileRank, setProfileRank, avatarStudio, setAvatarStudio, nav, today, months, weekdays, dateLabel, displayHours, user, navigate, studied, done, tasks, goals, avg, journals, memories, messages, audios, liveReply, editing, setEditing, save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText, sendChat, speak, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob, toggleRecord, saveAudio, playAudio, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme, api, reload, notice, logout, setUser, setRecords } = ctx;
+  const { h, React, Icon, Button, Panel, Empty, Field, LifeAiMark, UserAvatar, AVATAR_BGS, AVATAR_EMOJIS, AVATAR_PRESETS, profileRank, setProfileRank, avatarStudio, setAvatarStudio, nav, today, months, weekdays, dateLabel, displayHours, user, navigate, studied, done, tasks, goals, avg, journals, memories, messages, audios, liveReply, editing, setEditing, save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText, sendChat, speak, speaking, transcribing, transcribeRecordedAudio, ttsConfig, setTtsConfig, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob, toggleRecord, saveAudio, playAudio, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme, api, reload, notice, logout, setUser, setRecords } = ctx;
   function Stat({icon,label,value,sub,color}){return h('div',{className:'stat-card'},h('div',{className:'stat-top'},h('span',{className:'stat-icon '+color},h(Icon,{name:icon,size:19})),h('span',{className:'stat-spark'},'✧')),h('div',{className:'stat-label'},label),h('strong',{className:'stat-value'},value),h('div',{className:'stat-sub'},sub));}
   function WeekChart(){const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return {key,label:weekdays[d.getDay()],value:journals.filter(j=>j.data.date===key).reduce((s,j)=>s+(Number(j.data.studyMinutes)||0),0)}});const max=Math.max(60,...days.map(x=>x.value));return h('div',{className:'chart'},h('div',{className:'chart-grid'},h('span',null,displayHours(max)),h('span',null,displayHours(Math.round(max/2))),h('span',null,'0 d')),h('div',{className:'bars'},days.map(d=>h('div',{className:'bar-wrap',key:d.key,title:`${d.key}: ${displayHours(d.value)}`},h('div',{className:'bar-track'},h('div',{className:'bar',style:{height:`${Math.max(d.value?4:0,Math.round(d.value/max*100))}%`}})),h('span',null,d.label)))));}
   function TaskLine({item,key}){return h('div',{key,className:'task-line'},h('button',{className:'check-box '+(item.data.done?'checked':''),'aria-label':item.data.done?'Bajarilmadi deb belgilash':'Bajarildi deb belgilash',onClick:()=>save('task',{...item.data,done:!item.data.done},item.id)},item.data.done&&h(Icon,{name:'check',size:14})),h('div',{className:'task-text '+(item.data.done?'done':'')},h('strong',null,item.data.title),h('small',null,item.data.date?dateLabel(item.data.date):'Sana belgilanmagan')),h('button',{className:'mini-icon',onClick:()=>remove('task',item.id),'aria-label':'Vazifani o‘chirish'},h(Icon,{name:'trash',size:16})));}
@@ -402,7 +402,172 @@ export function createViews(ctx) {
       )
     );
   }
-  function renderVoice(){const uzVoices=voices.filter(v=>v.lang.toLowerCase().startsWith('uz'));return h(React.Fragment,null,header('OVOZLI MULOQOT','Ovozli yordamchi','Mikrofon faqat siz boshlaganingizda ishlaydi.'),h('div',{className:'content-grid'},h(Panel,{title:'Ovoz bilan suhbat'},h('div',{className:'voice-orb '+((recording||listening)?'live':'')},h('div',{className:'voice-wave'},Array.from({length:9},(_,i)=>h('i',{key:i,style:{height:(14+(i%3)*10)+'px',animationDelay:(i*.08)+'s'}})))),h('p',{className:'center muted'},listening?'Tinglanmoqda...':recording?'Ovoz yozilmoqda...':'Boshlash uchun mikrofon tugmasini bosing.'),h('div',{className:'center voice-controls'},h(Button,{icon:'voice',onClick:dictate},listening?'Tinglashni to‘xtatish':'Ovozdan matnga'),h(Button,{kind:'outline',onClick:toggleRecord},recording?'Yozishni to‘xtatish':'Ovoz yozish')),h('p',{className:'small muted center'},'Matnga o‘tkazish brauzer va uning til imkoniyatlariga bog‘liq. Yozuv faqat saqlash tugmasini bossangiz saqlanadi.'),messages.some(m=>m.data.role==='assistant')&&h('div',{className:'voice-response'},h('strong',null,'Oxirgi javob'),h('p',{className:'preserve'},messages.filter(m=>m.data.role==='assistant').slice(-1)[0].data.content)),h('textarea',{value:chatText,onChange:e=>setChatText(e.target.value),placeholder:'Ovozdan olingan yoki yozilgan matn...',rows:3}),h('div',{className:'form-actions'},h(Button,{onClick:()=>sendChat()},'Xabar yuborish')),audioURL&&h('div',{className:'audio-preview'},h('audio',{controls:true,src:audioURL}),h('div',{className:'form-actions'},h(Button,{onClick:saveAudio},'Yozuvni saqlash'),h(Button,{kind:'outline',onClick:()=>{URL.revokeObjectURL(audioURL);setAudioURL('');setAudioBlob(null);}},'O‘chirish')))),h(Panel,{title:'Ovoz sozlamalari'},h(Field,{label:'Qurilmadagi ovoz'},h('select',{value:voiceURI,onChange:e=>setVoiceURI(e.target.value)},h('option',{value:''},uzVoices.length?'Avtomatik o‘zbekcha ovoz':'Avtomatik ovoz'),voices.map(v=>h('option',{key:v.voiceURI,value:v.voiceURI},`${v.name} (${v.lang})`)))),h('p',{className:'small muted'},uzVoices.length?'O‘zbekcha ovoz topildi. Mavjud erkak yoki ayol ovozi qurilmangizga bog‘liq.':'Qurilmangizda o‘zbekcha ovoz topilmadi; boshqa ovoz talaffuzi o‘zgarishi mumkin.'),h(Button,{kind:'outline',icon:'volume',onClick:()=>speak('Assalomu alaykum. Men LIFE AI yordamchisiman.')},'Ovozni sinash'),h('div',{className:'separator'}),h('h3',null,'Saqlangan yozuvlar'),audios.length?audios.map(a=>h('div',{className:'task-line',key:a.id},h('div',{className:'task-text'},h('strong',null,a.data.title),h('small',null,dateLabel(a.created_at.slice(0,10)))),h('button',{className:'mini-icon',onClick:()=>playAudio(a.id),'aria-label':'Tinglash'},h(Icon,{name:'volume'})),h('button',{className:'mini-icon',onClick:()=>remove('audio',a.id),'aria-label':'O‘chirish'},h(Icon,{name:'trash'})))):h('p',{className:'muted small'},'Saqlangan ovozli yozuvlar yo‘q.'))));}
+  function renderVoice() {
+    const uzTtsVoices = ttsConfig?.voices || [];
+    const currentSelection = voiceURI && voiceURI.startsWith('browser:')
+      ? voiceURI
+      : (ttsConfig?.selectedId || 'neural:uz-UZ-MadinaNeural');
+
+    async function handleVoiceSelect(val) {
+      if (val.startsWith('browser:')) {
+        setVoiceURI(val);
+        return;
+      }
+      setVoiceURI('');
+      try {
+        const res = await api('/api/tts-config', { method: 'POST', body: { selectedId: val } });
+        if (res.ttsConfig) setTtsConfig(res.ttsConfig);
+        notice('O‘zbekcha ovoz tanlandi!');
+      } catch (err) {
+        notice(err.message);
+      }
+    }
+
+    const lastAssistant = messages.filter(m => m.data.role === 'assistant').slice(-1)[0];
+
+    return h(React.Fragment, null,
+      header('OVOZLI MULOQOT', 'Ovozli yordamchi', 'Sof o‘zbekcha Neyron, Muxlisa.uz va VoiceLab.uz ovozlari bilan suhbatlashing.'),
+      h('div', { className: 'content-grid' },
+        h(Panel, {
+          title: 'Ovoz bilan suhbat',
+          aside: h('span', { className: 'status-pill is-online' }, h('span', { className: 'dot' }), speaking ? 'Gapirmoqda...' : 'O‘zbekcha TTS faol'),
+        },
+          h('div', { className: 'voice-orb ' + ((recording || listening || speaking) ? 'live' : '') },
+            h('div', { className: 'voice-wave' },
+              Array.from({ length: 9 }, (_, i) => h('i', { key: i, style: { height: (14 + (i % 3) * 10) + 'px', animationDelay: (i * 0.08) + 's' } }))
+            )
+          ),
+          h('p', { className: 'center muted' },
+            listening ? 'Tinglanmoqda...' : recording ? 'Ovoz yozilmoqda...' : speaking ? 'O‘zbekcha ovozda javob o‘qilmoqda...' : 'Boshlash uchun mikrofon tugmasini bosing.'
+          ),
+          h('div', { className: 'center voice-controls' },
+            h(Button, { icon: 'voice', onClick: dictate }, listening ? 'Tinglashni to‘xtatish' : 'Ovozdan matnga'),
+            h(Button, { kind: 'outline', onClick: toggleRecord }, recording ? 'Yozishni to‘xtatish' : 'Ovoz yozish')
+          ),
+          h('p', { className: 'small muted center' }, 'Matnga o‘tkazish brauzer mikrofonidan ishlaydi. Javoblar tanlangan sof o‘zbekcha ovozda o‘qib beriladi.'),
+          lastAssistant && h('div', { className: 'voice-response' },
+            h('div', { className: 'entry-top' },
+              h('strong', null, 'Oxirgi javob'),
+              h('button', {
+                type: 'button',
+                className: 'message-action-btn',
+                disabled: speaking,
+                onClick: () => speak(lastAssistant.data.content),
+              }, h(Icon, { name: 'volume', size: 14 }), speaking ? ' O‘qilmoqda...' : ' Qayta tinglash')
+            ),
+            h('p', { className: 'preserve' }, renderRichText(lastAssistant.data.content))
+          ),
+          h('textarea', {
+            value: chatText,
+            onChange: e => setChatText(e.target.value),
+            placeholder: 'Ovozdan olingan yoki yozilgan matn...',
+            rows: 3,
+          }),
+          h('div', { className: 'form-actions' },
+            h(Button, { disabled: busy, onClick: () => sendChat() }, busy ? 'Tayyorlanmoqda...' : 'Xabar yuborish')
+          ),
+          audioURL && h('div', { className: 'audio-preview' },
+            h('audio', { controls: true, src: audioURL }),
+            h('div', { className: 'form-actions' },
+              ttsConfig?.muxlisaConfigured && h(Button, {
+                icon: 'spark',
+                disabled: transcribing,
+                onClick: transcribeRecordedAudio,
+              }, transcribing ? 'Matnga o‘girilmoqda...' : 'Muxlisa AI bilan matnga o‘girish'),
+              h(Button, { kind: 'outline', onClick: saveAudio }, 'Yozuvni saqlash'),
+              h(Button, { kind: 'outline', onClick: () => { URL.revokeObjectURL(audioURL); setAudioURL(''); setAudioBlob(null); } }, 'O‘chirish')
+            )
+          )
+        ),
+
+        h(Panel, {
+          title: 'Ovoz sozlamalari (O‘zbekcha TTS)',
+          aside: h('span', { className: 'wope-badge green' },
+            ttsConfig?.provider === 'muxlisa' && ttsConfig?.muxlisaConfigured
+              ? 'Muxlisa.uz Pro'
+              : ttsConfig?.provider === 'voicelab' && ttsConfig?.voicelabConfigured
+                ? 'VoiceLab.uz'
+                : 'Neyron O‘zbekcha'
+          ),
+        },
+          h(Field, { label: 'O‘zbekcha ovozni tanlang' },
+            h('select', { value: currentSelection, onChange: e => handleVoiceSelect(e.target.value) },
+              h('optgroup', { label: '🇺🇿 LIFE AI O‘zbekcha Ovozlar (Tavsiya etiladi)' },
+                uzTtsVoices.map(v => h('option', { key: v.id, value: v.id }, v.label))
+              ),
+              voices.length > 0 && h('optgroup', { label: 'Qurilmadagi qo‘shimcha ovozlar' },
+                voices.map(v => h('option', { key: v.voiceURI, value: 'browser:' + v.voiceURI }, `${v.name} (${v.lang})`))
+              )
+            )
+          ),
+          h('p', { className: 'small muted' },
+            '🎙️ Sof o‘zbekcha studiya ovozi uchun ',
+            h('a', { href: 'https://muxlisa.uz/en/cabinet', target: '_blank', rel: 'noreferrer', style: { color: 'var(--accent)' } }, 'muxlisa.uz/en/cabinet'),
+            ' (9 ming so‘mlik obunangiz) yoki ',
+            h('a', { href: 'https://voicelab.uz/app/home', target: '_blank', rel: 'noreferrer', style: { color: 'var(--accent)' } }, 'voicelab.uz/app/home'),
+            ' saytidan API kalitni olib pastda bir marta saqlang — keyin avtomatik ishlaydi!'
+          ),
+          h('div', { className: 'form-actions' },
+            h(Button, {
+              kind: 'primary',
+              icon: 'volume',
+              disabled: speaking,
+              onClick: () => speak('Assalomu alaykum! Men LIFE AI shaxsiy yordamchisiman. Bugungi kuningiz samarali va barakali o‘tsin!'),
+            }, speaking ? 'Ovoz ijro etilmoqda...' : 'O‘zbekcha ovozni sinash')
+          ),
+
+          h('div', { className: 'separator' }),
+          h('h3', null, 'Muxlisa.uz & VoiceLab.uz API ulash (Doimiy saqlanadi)'),
+          h('form', {
+            className: 'form-stack',
+            onSubmit: async e => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const mKey = String(fd.get('muxlisaKey') || '').trim();
+              const vKey = String(fd.get('voicelabKey') || '').trim();
+              try {
+                const payload = {};
+                if (mKey) {
+                  payload.muxlisaKey = mKey;
+                  payload.selectedId = 'muxlisa:0';
+                }
+                if (vKey) {
+                  payload.voicelabKey = vKey;
+                  if (!mKey) payload.selectedId = 'voicelab:Gulnoza';
+                }
+                const res = await api('/api/tts-config', { method: 'POST', body: payload });
+                if (res.ttsConfig) setTtsConfig(res.ttsConfig);
+                notice('Ovoz API kaliti bazaga doimiy saqlandi!');
+                e.currentTarget.reset();
+              } catch (err) {
+                notice(err.message);
+              }
+            },
+          },
+            h(Field, { label: `Muxlisa.uz API Kaliti ${ttsConfig?.muxlisaConfigured ? '(✅ Ulangan)' : '(muxlisa.uz/en/cabinet)'}` },
+              h('input', { name: 'muxlisaKey', type: 'password', placeholder: ttsConfig?.muxlisaConfigured ? '•••••••• (ulangan — yangilash uchun yozing)' : 'Muxlisa x-api-key kalitini kiriting...' })
+            ),
+            h(Field, { label: `VoiceLab.uz API Kaliti ${ttsConfig?.voicelabConfigured ? '(✅ Ulangan)' : '(voicelab.uz/app/home)'}` },
+              h('input', { name: 'voicelabKey', type: 'password', placeholder: ttsConfig?.voicelabConfigured ? '•••••••• (ulangan — yangilash uchun yozing)' : 'VoiceLab / Aisha X-Api-Key kalitini kiriting...' })
+            ),
+            h('div', { className: 'form-actions' },
+              h('button', { type: 'submit', className: 'button outline' }, 'API kalitni doimiy saqlash')
+            )
+          ),
+
+          h('div', { className: 'separator' }),
+          h('h3', null, 'Saqlangan yozuvlar'),
+          audios.length
+            ? audios.map(a => h('div', { className: 'task-line', key: a.id },
+                h('div', { className: 'task-text' }, h('strong', null, a.data.title), h('small', null, dateLabel(a.created_at.slice(0, 10)))),
+                h('button', { className: 'mini-icon', onClick: () => playAudio(a.id), 'aria-label': 'Tinglash' }, h(Icon, { name: 'volume' })),
+                h('button', { className: 'mini-icon', onClick: () => remove('audio', a.id), 'aria-label': 'O‘chirish' }, h(Icon, { name: 'trash' }))
+              ))
+            : h('p', { className: 'muted small' }, 'Saqlangan ovozli yozuvlar yo‘q.')
+        )
+      )
+    );
+  }
   function renderCalendar(){const [y,m]=selectedDay.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),offset=(first.getDay()+6)%7;const monthName=months[first.getMonth()]+' '+first.getFullYear();function move(delta){const d=new Date(y,m-1+delta,1);setSelectedDay(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`);}return h(React.Fragment,null,header('KUNLARINGIZ','Kalendar','Sana bo‘yicha kundalik va vazifalaringizni ko‘ring.'),h('div',{className:'content-grid'},h(Panel,{title:monthName,aside:h('div',{className:'month-controls'},h(Button,{kind:'outline',onClick:()=>move(-1)},'Oldingi'),h(Button,{kind:'outline',onClick:()=>move(1)},'Keyingi'))},h('div',{className:'calendar-grid'},['Du','Se','Ch','Pa','Ju','Sh','Ya'].map(x=>h('span',{className:'weekday',key:x},x)),Array.from({length:offset},(_,i)=>h('span',{key:'blank'+i})),Array.from({length:days},(_,i)=>{const key=`${y}-${String(m).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`,has=journals.some(j=>j.data.date===key)||tasks.some(t=>t.data.date===key);return h('button',{key,className:'calendar-day '+(selectedDay===key?'selected':'')+(key===today()?' is-today':''),onClick:()=>setSelectedDay(key)},i+1,has&&h('i'));}))),h(Panel,{title:dateLabel(selectedDay)},journals.filter(j=>j.data.date===selectedDay).map(j=>h('article',{className:'entry',key:j.id},h('span',{className:'tag'},'Kundalik'),h('p',{className:'preserve'},j.data.text))),tasks.filter(t=>t.data.date===selectedDay).map(t=>TaskLine({key:t.id,item:t})),!journals.some(j=>j.data.date===selectedDay)&&!tasks.some(t=>t.data.date===selectedDay)&&h(Empty,{icon:'calendar',title:'Bu kunda qayd yo‘q',detail:'Kundalik yoki vazifa qo‘shishingiz mumkin.'}))));}
   function renderAnalytics(){const span={day:1,week:7,month:30,year:365}[period],end=new Date();end.setHours(23,59,59,999);const start=new Date(end);start.setDate(start.getDate()-span+1);start.setHours(0,0,0,0);const valid=date=>{const d=new Date(date+'T12:00:00');return d>=start&&d<=end;};const js=journals.filter(j=>valid(j.data.date)),ts=tasks.filter(t=>valid(t.data.date||t.created_at.slice(0,10))),sum=k=>js.reduce((s,j)=>s+(Number(j.data[k])||0),0);return h(React.Fragment,null,header('RIVOJLANISH DINAMIKASI','Statistika','Hisobot faqat siz kiritgan ma’lumotlarga asoslanadi.'),h('div',{className:'periods'},[['day','Bugun'],['week','7 kun'],['month','30 kun'],['year','365 kun']].map(([k,v])=>h('button',{key:k,className:period===k?'active':'',onClick:()=>setPeriod(k)},v))),h('div',{className:'stats-grid'},Stat({icon:'journal',label:'O‘qish',value:displayHours(sum('studyMinutes')),sub:'Tanlangan davr',color:'purple'}),Stat({icon:'analytics',label:'Ish / dasturlash',value:displayHours(sum('workMinutes')),sub:'Tanlangan davr',color:'blue'}),Stat({icon:'tasks',label:'Vazifalar',value:`${ts.filter(t=>t.data.done).length} / ${ts.length}`,sub:'Joriy holati',color:'pink'}),Stat({icon:'goals',label:'Sport',value:displayHours(sum('sportMinutes')),sub:'Tanlangan davr',color:'teal'})),h('div',{className:'dashboard-grid'},h(Panel,{title:'O‘qish dinamikasi',aside:h('span',{className:'panel-caption'},'Oxirgi 7 kun')},WeekChart()),h(Panel,{title:'Davr hisoboti'},h('div',{className:'report-line'},h('span',null,'Kundalik yozuvlar'),h('b',null,js.length)),h('div',{className:'report-line'},h('span',null,'Qayd qilingan uyqu'),h('b',null,sum('sleepHours')+' soat')),h('div',{className:'report-line'},h('span',null,'Maqsadlar o‘rtacha holati'),h('b',null,avg+'%')),h('p',{className:'small muted'},'Uyqu va vaqt qiymatlari kiritilgan yozuvlarning yig‘indisidir. Vazifalar soni belgilangan davrdagi vazifalarning hozirgi holatini ko‘rsatadi.'))));}
   async function exportData(){try{const data=await api('/api/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='life-ai-malumotlar.json';a.click();URL.revokeObjectURL(url);}catch(e){notice(e.message);}}

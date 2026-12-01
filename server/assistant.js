@@ -239,6 +239,8 @@ export function parseUzbekActivityReport(rawText, todayIso) {
 
   const clauses = lower.split(/(?:\s+va\s+|\s+keyin\s+|\s+hamda\s+|[,;.]|\s+lekin\s+)/);
   const detectedActivities = [];
+  let addedDefaultStudy = false;
+  let addedDefaultWork = false;
 
   for (const clause of clauses) {
     const trimmed = clause.trim();
@@ -260,7 +262,11 @@ export function parseUzbekActivityReport(rawText, todayIso) {
     const isPhoneDistraction = /(telefon|telfon|instagram|tiktok|reels|o'yin|oynab)/.test(trimmed);
 
     if (isStudy) {
-      const addMins = mins || (/(dars|o'qi|oqi)/.test(trimmed) ? 60 : 0);
+      let addMins = mins;
+      if (!addMins && !addedDefaultStudy && /(dars|o'qi|oqi)/.test(trimmed)) {
+        addMins = 60;
+        addedDefaultStudy = true;
+      }
       if (addMins > 0) {
         studyMinutes += addMins;
         detectedActivities.push(
@@ -270,14 +276,20 @@ export function parseUzbekActivityReport(rawText, todayIso) {
         );
       }
     } else if (isWork) {
-      const addMins = mins || 60;
-      workMinutes += addMins;
-      const mentionsFixes = /(xato|hatto|muammo|momo|dizayn|desig|togrla|to'g'rila|tuzat)/.test(trimmed);
-      detectedActivities.push(
-        mentionsFixes
-          ? `💻 **AI loyiha va dizayn/xatolarni tuzatish:** ${mins ? formatMins(addMins) : 'Faol amaliy ish (~1 soat)'}`
-          : `⚡ **Loyiha va dasturlash:** ${formatMins(addMins)}`
-      );
+      let addMins = mins;
+      if (!addMins && !addedDefaultWork) {
+        addMins = 60;
+        addedDefaultWork = true;
+      }
+      if (addMins > 0) {
+        workMinutes += addMins;
+        const mentionsFixes = /(xato|hatto|muammo|momo|dizayn|desig|togrla|to'g'rila|tuzat)/.test(trimmed);
+        detectedActivities.push(
+          mentionsFixes
+            ? `💻 **AI loyiha va dizayn/xatolarni tuzatish:** ${mins ? formatMins(addMins) : 'Faol amaliy ish (~1 soat)'}`
+            : `⚡ **Loyiha va dasturlash:** ${formatMins(addMins)}`
+        );
+      }
     } else if (isSport) {
       const addMins = mins || 30;
       sportMinutes += addMins;

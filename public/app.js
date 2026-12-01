@@ -28,6 +28,21 @@ function App() {
     [liveReply, setLiveReply] = useState(''),
     [voices, setVoices] = useState([]),
     [voiceURI, setVoiceURI] = useState(''),
+    [ttsConfig, setTtsConfig] = useState({
+      provider: 'muxlisa',
+      voice: '0',
+      selectedId: 'muxlisa:0',
+      muxlisaConfigured: true,
+      voicelabConfigured: false,
+      voices: [
+        { id: 'muxlisa:0', provider: 'muxlisa', voice: '0', label: 'Muxlisa AI — Ayol ovozi (O‘zbekcha Pro)' },
+        { id: 'muxlisa:1', provider: 'muxlisa', voice: '1', label: 'Muxlisa AI — Erkak ovozi (O‘zbekcha Pro)' },
+        { id: 'voicelab:Gulnoza', provider: 'voicelab', voice: 'Gulnoza', label: 'VoiceLab.uz — Gulnoza (Ayol)' },
+        { id: 'voicelab:Jahongir', provider: 'voicelab', voice: 'Jahongir', label: 'VoiceLab.uz — Jahongir (Erkak)' },
+      ],
+    }),
+    [speaking, setSpeaking] = useState(false),
+    [transcribing, setTranscribing] = useState(false),
     [recording, setRecording] = useState(false),
     [audioURL, setAudioURL] = useState(''),
     [audioBlob, setAudioBlob] = useState(null),
@@ -45,7 +60,8 @@ function App() {
   const recorder = useRef(null),
     stream = useRef(null),
     recognition = useRef(null),
-    plansRef = useRef(null);
+    plansRef = useRef(null),
+    ttsAudioRef = useRef(null);
 
   async function reload() {
     const data = await api('/api/bootstrap');
@@ -53,6 +69,7 @@ function App() {
     setRecords(data.records);
     setAiConfigured(data.aiConfigured);
     if (data.aiProvider) setAiProvider(data.aiProvider);
+    if (data.ttsConfig) setTtsConfig(data.ttsConfig);
     if (data.profileRank) setProfileRank(data.profileRank);
   }
 
@@ -249,17 +266,58 @@ function App() {
     }
   }
 
-  function speak(text) {
-    if (!('speechSynthesis' in window)) {
-      notice('Brauzeringiz ovozli o‘qishni qo‘llamaydi.');
+  async function speak(text) {
+    if (!text) return;
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+
+    // If user chose a browser voice explicitly (starts with "browser:"), use Web Speech API
+    if (voiceURI && voiceURI.startsWith('browser:')) {
+      if (!('speechSynthesis' in window)) {
+        notice('Brauzeringiz ovozli o‘qishni qo‘llamaydi.');
+        return;
+      }
+      const rawUri = voiceURI.slice(8);
+      const u = new SpeechSynthesisUtterance(text);
+      const v = voices.find(x => x.voiceURI === rawUri);
+      if (v) u.voice = v;
+      u.lang = v?.lang || 'uz-UZ';
+      speechSynthesis.speak(u);
       return;
     }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = voices.find(x => x.voiceURI === voiceURI) || voices.find(x => x.lang.toLowerCase().startsWith('uz'));
-    if (v) u.voice = v;
-    u.lang = v?.lang || 'uz-UZ';
-    speechSynthesis.speak(u);
+
+    // Use LIFE AI Server Uzbek TTS (Muxlisa.uz / VoiceLab.uz / Free Neural Uzbek Madina & Sardor)
+    setSpeaking(true);
+    try {
+      const selectedId = ttsConfig?.selectedId || 'neural:uz-UZ-MadinaNeural';
+      const res = await api('/api/tts', { method: 'POST', body: { text, selectedId } });
+      if (res.fallbackReason) {
+        notice('Asosiy API xato berdi, bepul Neyron O‘zbekcha ovoz ishlatildi.');
+      }
+      const player = new Audio(res.dataUri);
+      ttsAudioRef.current = player;
+      player.onended = () => setSpeaking(false);
+      player.onerror = () => {
+        setSpeaking(false);
+        notice('Ovozni ijro etib bo‘lmadi.');
+      };
+      await player.play();
+    } catch (err) {
+      setSpeaking(false);
+      // Graceful fallback to browser speech synthesis if server TTS API key isn't configured yet
+      if ('speechSynthesis' in window) {
+        const cleanTxt = String(text || '').replace(/[*_`#>]+/g, ' ');
+        const u = new SpeechSynthesisUtterance(cleanTxt);
+        const v = voices.find(x => x.lang.toLowerCase().startsWith('uz')) || voices[0];
+        if (v) u.voice = v;
+        u.lang = v?.lang || 'uz-UZ';
+        speechSynthesis.speak(u);
+      }
+      notice('Sof o‘zbekcha ovoz uchun «Ovoz sozlamalari»da Muxlisa.uz yoki VoiceLab.uz API kalitingizni kiriting.');
+    }
   }
 
   function dictate() {
@@ -321,6 +379,28 @@ function App() {
     } catch {
       notice('Mikrofonga ruxsat berilmadi.');
     }
+  }
+
+  async function transcribeRecordedAudio() {
+    if (!audioBlob || transcribing) return;
+    setTranscribing(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await api('/api/stt', { method: 'POST', body: { audio: reader.result } });
+        if (res.text) {
+          setChatText(x => (x + ' ' + res.text).trim());
+          notice('Muxlisa AI ovozingizni o‘zbekcha matnga o‘girdi!');
+        } else {
+          notice('Matn aniqlanmadi, aniqroq gapirib qayta urinib ko‘ring.');
+        }
+      } catch (err) {
+        notice(err.message);
+      } finally {
+        setTranscribing(false);
+      }
+    };
+    reader.readAsDataURL(audioBlob);
   }
 
   async function saveAudio() {
@@ -485,7 +565,7 @@ function App() {
     profileRank, setProfileRank, avatarStudio, setAvatarStudio, nav, today, months, weekdays, dateLabel, displayHours,
     user, navigate, studied, done, tasks, goals, avg, journals, memories, messages, audios, editing, setEditing,
     save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText,
-    sendChat, speak, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob,
+    sendChat, speak, speaking, transcribing, transcribeRecordedAudio, ttsConfig, setTtsConfig, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob,
     toggleRecord, saveAudio, playAudio, liveReply, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme,
     api, reload, notice, logout, setUser, setRecords,
   });
