@@ -6,12 +6,13 @@ const maxToolRounds = 3;
 export function detectAiProvider(apiKey = '', configuredModel = '') {
   const key = String(apiKey || '').trim();
   const model = String(configuredModel || '').trim();
-  if (!key) return { provider: 'local', label: 'LIFE AI Ichki Dvigateli', model: 'uzbek-nlu-v2', configured: false };
+  if (!key) return { provider: 'local', label: 'LIFE AI Pro (Ichki Dvigatel)', model: 'gemini-2.5-pro', configured: false };
   if (key.startsWith('AIza')) {
+    const geminiModel = model && model.startsWith('gemini-') ? model : 'gemini-2.5-pro';
     return {
       provider: 'gemini',
-      label: 'Google Gemini AI',
-      model: model && model.startsWith('gemini-') ? model : 'gemini-2.5-flash',
+      label: geminiModel.includes('pro') ? 'Google Gemini 2.5 Pro' : 'Google Gemini 2.5 Flash',
+      model: geminiModel,
       endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       configured: true,
     };
@@ -19,8 +20,8 @@ export function detectAiProvider(apiKey = '', configuredModel = '') {
   if (key.startsWith('gsk_')) {
     return {
       provider: 'groq',
-      label: 'Groq Llama 3.3 AI',
-      model: model && !model.startsWith('gpt-') ? model : 'llama-3.3-70b-versatile',
+      label: 'Groq Llama 3.3 70B Pro',
+      model: model && !model.startsWith('gpt-') && !model.startsWith('gemini-') ? model : 'llama-3.3-70b-versatile',
       endpoint: 'https://api.groq.com/openai/v1/chat/completions',
       configured: true,
     };
@@ -28,7 +29,7 @@ export function detectAiProvider(apiKey = '', configuredModel = '') {
   return {
     provider: 'openai',
     label: 'OpenAI GPT',
-    model: !model || model === 'gpt-6-luna' ? 'gpt-4o-mini' : model,
+    model: !model || model === 'gpt-6-luna' || model.startsWith('gemini-') ? 'gpt-4o-mini' : model,
     endpoint: 'https://api.openai.com/v1/responses',
     configured: true,
   };
@@ -418,7 +419,7 @@ async function requestChatCompletions(providerInfo, messages, apiKey, actions, o
   let completedWrites = 0;
 
   for (let round = 0; round <= maxToolRounds; round += 1) {
-    const response = await fetch(providerInfo.endpoint, {
+    let response = await fetch(providerInfo.endpoint, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -429,10 +430,29 @@ async function requestChatCompletions(providerInfo, messages, apiKey, actions, o
         messages: currentMessages,
         tools: chatTools,
         tool_choice: 'auto',
-        max_tokens: 1600,
+        max_tokens: 1800,
       }),
       signal: AbortSignal.timeout(60000),
     });
+
+    // If Gemini 2.5 Pro reaches a rate limit or tier restriction, seamlessly fall back to Gemini 2.5 Flash
+    if (!response.ok && providerInfo.provider === 'gemini' && providerInfo.model !== 'gemini-2.5-flash') {
+      response = await fetch(providerInfo.endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gemini-2.5-flash',
+          messages: currentMessages,
+          tools: chatTools,
+          tool_choice: 'auto',
+          max_tokens: 1800,
+        }),
+        signal: AbortSignal.timeout(60000),
+      });
+    }
 
     if (!response.ok) {
       throw new Error(`${providerInfo.label} javob bermadi (${response.status}).`);

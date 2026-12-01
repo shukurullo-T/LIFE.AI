@@ -36,6 +36,7 @@ export function createStorage(file) {
     );
     CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS records_owner_type ON records(user_id, type, created_at DESC);`);
 
   const existingCols = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name));
@@ -130,6 +131,16 @@ export function createStorage(file) {
         user
       );
       return this.userById(user);
+    },
+    getSetting(key) {
+      const row = db.prepare('SELECT value FROM app_settings WHERE key=?').get(key);
+      return row ? row.value : '';
+    },
+    setSetting(key, value) {
+      db.prepare('INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(
+        key,
+        String(value ?? '')
+      );
     },
   };
 }

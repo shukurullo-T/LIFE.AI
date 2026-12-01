@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { randomBytes, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, extname, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStorage } from './storage.js';
@@ -36,9 +36,10 @@ function validated(type,d) {
 }
 async function body(req) { let raw='',size=0; for await(const chunk of req){size+=chunk.length;if(size>6500000) throw Error('Ma’lumot hajmi juda katta.');raw+=chunk;} try{return JSON.parse(raw||'{}')}catch{throw Error('JSON noto‘g‘ri.')} }
 
-export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','life-ai.sqlite'),apiKey=process.env.GEMINI_API_KEY||process.env.GROQ_API_KEY||process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL}={}) {
-  let activeApiKey=apiKey, activeModel=model;
+export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','life-ai.sqlite'),apiKey,model}={}) {
   const store=createStorage(database), attempts=new Map();
+  let activeApiKey=apiKey!==undefined?apiKey:(store.getSetting('ai_api_key')||process.env.GEMINI_API_KEY||process.env.GROQ_API_KEY||process.env.OPENAI_API_KEY||'');
+  let activeModel=model!==undefined?model:(store.getSetting('ai_model')||process.env.GEMINI_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-pro');
   const server=createServer(async(req,res)=>{
     const send=(status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
     try {
@@ -78,9 +79,23 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
         if(req.method==='POST'&&url.pathname==='/api/ai-config') {
           const data=await body(req);
           const newKey=str(data.apiKey,300);
-          const newModel=str(data.model,80);
-          activeApiKey=newKey;
-          if(newModel) activeModel=newModel;
+          const newModel=str(data.model,80)||'gemini-2.5-pro';
+          if(newKey) {
+            activeApiKey=newKey;
+            store.setSetting('ai_api_key',newKey);
+          }
+          activeModel=newModel;
+          store.setSetting('ai_model',newModel);
+          if(database!==':memory:') {
+            try {
+              const envLines=[
+                `PORT=${process.env.PORT||3000}`,
+                newKey.startsWith('AIza')?`GEMINI_API_KEY=${activeApiKey}`:`OPENAI_API_KEY=${activeApiKey}`,
+                `OPENAI_MODEL=${activeModel}`,
+              ];
+              writeFileSync(join(root,'.env'),envLines.join('\n')+'\n','utf8');
+            } catch {}
+          }
           const aiProvider=detectAiProvider(activeApiKey,activeModel);
           return send(200,{ok:true,aiConfigured:!!activeApiKey,aiProvider});
         }
@@ -101,12 +116,13 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             createTask:({title,date})=>{const record=store.add(user.id,'task',validated('task',{title,date:date||'',done:false}));return {title:record.data.title,date:record.data.date||null};},
             saveJournal:journal=>{const record=store.add(user.id,'journal',validated('journal',{...journal,date:journal.date||today}));return {date:record.data.date,text:record.data.text};},
           };
-          if(activeApiKey&&data.consent===true) {
+          const consent=data.consent!==false;
+          if(activeApiKey&&consent) {
             res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});
             res.flushHeaders();
             const sendEvent=(type,payload={})=>res.write(`data: ${JSON.stringify({type,...payload})}\n\n`);
             try {
-              const result=await answer(text,records,activeApiKey,activeModel,data.consent,actions,sendEvent);
+              const result=await answer(text,records,activeApiKey,activeModel,true,actions,sendEvent);
               store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
               sendEvent('complete',result);
             } catch {
@@ -115,7 +131,7 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             res.end();
             return;
           }
-          const result=await answer(text,records,activeApiKey,activeModel,data.consent,actions);
+          const result=await answer(text,records,activeApiKey,activeModel,consent,actions);
           store.add(user.id,'message',{role:'assistant',content:result.text,mode:result.mode});
           return send(200,result);
         }

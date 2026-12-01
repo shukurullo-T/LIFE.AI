@@ -19,7 +19,8 @@ function App() {
     [busy, setBusy] = useState(false),
     [chatError, setChatError] = useState(''),
     [aiConfigured, setAiConfigured] = useState(false),
-    [aiConsent, setAiConsent] = useState(localStorage.getItem('life-ai-consent') === 'true'),
+    [aiProvider, setAiProvider] = useState({ provider: 'gemini', label: 'Google Gemini 2.5 Pro', model: 'gemini-2.5-pro' }),
+    [aiConsent, setAiConsent] = useState(localStorage.getItem('life-ai-consent') !== 'false'),
     [theme, setTheme] = useState(localStorage.getItem('life-theme') || 'dark'),
     [period, setPeriod] = useState('week'),
     [selectedDay, setSelectedDay] = useState(today()),
@@ -51,6 +52,7 @@ function App() {
     setUser(data.user);
     setRecords(data.records);
     setAiConfigured(data.aiConfigured);
+    if (data.aiProvider) setAiProvider(data.aiProvider);
     if (data.profileRank) setProfileRank(data.profileRank);
   }
 
@@ -482,7 +484,7 @@ function App() {
     h, React, Icon, Button, Panel, Empty, Field, LifeAiMark, UserAvatar, AVATAR_BGS, AVATAR_EMOJIS, AVATAR_PRESETS,
     profileRank, setProfileRank, avatarStudio, setAvatarStudio, nav, today, months, weekdays, dateLabel, displayHours,
     user, navigate, studied, done, tasks, goals, avg, journals, memories, messages, audios, editing, setEditing,
-    save, remove, busy, chatError, setChatError, aiConfigured, aiConsent, setAiConsent, chatText, setChatText,
+    save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText,
     sendChat, speak, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob,
     toggleRecord, saveAudio, playAudio, liveReply, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme,
     api, reload, notice, logout, setUser, setRecords,
