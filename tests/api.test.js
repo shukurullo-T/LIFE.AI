@@ -26,6 +26,11 @@ test('accounts, private records, chat, export, and deletion work together', asyn
   assert.match(dailyReport.data.text,/90 daqiqa/);
   assert.match(dailyReport.data.text,/Ingliz tili/);
   assert.match(dailyReport.data.text,/AI loyiha/);
+  const yesterdayReport=await request('/api/chat',{method:'POST',cookie:a.cookie,data:{text:'kecha men 1:32 soat dars qildim va kechgi kundi abetlarg yaqin inglis tilidan 1:30 soat dars qildim endi mega nech soat ishlagnmni ay va qoshib qoy kundalik hayot soatmga va tavsiya ber'}});
+  assert.equal(yesterdayReport.status,200);
+  assert.match(yesterdayReport.data.text,/Kechagi/);
+  assert.match(yesterdayReport.data.text,/182 daqiqa/);
+  assert.doesNotMatch(yesterdayReport.data.text,/ovqatlanib/i);
   const changed=await request('/api/records/goal/'+goal.data.id,{method:'PUT',cookie:a.cookie,data:{title:'IELTS 6.5',progress:65}});
   assert.equal(changed.data.data.progress,65);
   const audio=await request('/api/records/audio',{method:'POST',cookie:a.cookie,data:{title:'Sinov',data:'data:audio/webm;codecs=opus;base64,QUJD'}});

@@ -168,29 +168,29 @@ export function LifeAiMark({ size = 38, className = '' }) {
   return h('svg', {
     className: ('la-mark-svg ' + className).trim(),
     width: size,
-    height: Math.round(size * 0.84),
-    viewBox: '0 0 240 200',
+    height: Math.round(size * 0.82),
+    viewBox: '0 0 220 180',
     fill: 'none',
     'aria-hidden': 'true',
   },
     h('defs', null,
-      h('linearGradient', { id: 'la-b', x1: '15%', y1: '100%', x2: '85%', y2: '0%' },
+      h('linearGradient', { id: 'la-b', x1: '12%', y1: '95%', x2: '88%', y2: '5%' },
         h('stop', { offset: '0%', stopColor: '#00d8ff' }),
-        h('stop', { offset: '52%', stopColor: '#0072ff' }),
+        h('stop', { offset: '50%', stopColor: '#0072ff' }),
         h('stop', { offset: '100%', stopColor: '#1b46f2' })
       ),
       h('linearGradient', { id: 'la-f', x1: '0%', y1: '50%', x2: '100%', y2: '50%' },
-        h('stop', { offset: '0%', stopColor: '#0d269c' }),
-        h('stop', { offset: '45%', stopColor: '#3329db' }),
-        h('stop', { offset: '100%', stopColor: '#5d28ee' })
+        h('stop', { offset: '0%', stopColor: '#0a2499' }),
+        h('stop', { offset: '50%', stopColor: '#2f27d8' }),
+        h('stop', { offset: '100%', stopColor: '#5c26ed' })
       ),
-      h('linearGradient', { id: 'la-pl', x1: '20%', y1: '0%', x2: '80%', y2: '100%' },
+      h('linearGradient', { id: 'la-pl', x1: '25%', y1: '0%', x2: '75%', y2: '100%' },
         h('stop', { offset: '0%', stopColor: '#8b46ff' }),
         h('stop', { offset: '100%', stopColor: '#4e23d6' })
       ),
       h('linearGradient', { id: 'la-pr', x1: '15%', y1: '0%', x2: '90%', y2: '100%' },
-        h('stop', { offset: '0%', stopColor: '#4512bc' }),
-        h('stop', { offset: '55%', stopColor: '#7522ee' }),
+        h('stop', { offset: '0%', stopColor: '#4714be' }),
+        h('stop', { offset: '55%', stopColor: '#7422ee' }),
         h('stop', { offset: '100%', stopColor: '#a833ff' })
       ),
       h('linearGradient', { id: 'la-sp', x1: '0%', y1: '100%', x2: '100%', y2: '0%' },
@@ -198,22 +198,24 @@ export function LifeAiMark({ size = 38, className = '' }) {
         h('stop', { offset: '100%', stopColor: '#9e47ff' })
       )
     ),
-    h('path', { d: 'M 76 34 H 104 L 68 138 C 63 152 54 166 40 166 C 24 166 17 151 23 132 L 50 54 C 55 41 64 34 76 34 Z', fill: 'url(#la-b)' }),
-    h('path', { d: 'M 94 124 L 128 58 C 136 43 154 41 165 54 L 132 124 Z', fill: 'url(#la-pl)' }),
-    h('path', { d: 'M 165 54 C 169 59 173 65 176 72 L 218 166 H 176 L 158 128 H 134 C 127 128 123 132 120 138 L 106 166 H 82 L 132 124 Z', fill: 'url(#la-pr)' }),
-    h('path', { d: 'M 40 166 H 108 C 118 166 125 160 130 150 L 142 126 H 66 L 58 148 C 54 159 48 166 40 166 Z', fill: 'url(#la-f)' }),
-    h('path', {
-      d: 'M 28 118 H 105 L 111 111 L 119 133 L 131 82 L 141 121 L 149 113 L 156 118 L 196 117',
-      fill: 'none',
-      stroke: '#ffffff',
-      strokeWidth: 5.5,
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-    }),
-    h('path', { d: 'M 186 16 Q 186 42 212 42 Q 186 42 186 68 Q 186 42 160 42 Q 186 42 186 16 Z', fill: 'url(#la-sp)' }),
-    h('rect', { x: 195, y: 15, width: 7.5, height: 7.5, rx: 2, fill: '#7a42f5' }),
-    h('rect', { x: 204, y: 6, width: 7.5, height: 7.5, rx: 2, fill: '#8f54ff' }),
-    h('rect', { x: 207, y: 18, width: 7.5, height: 7.5, rx: 2, fill: '#b47cff' })
+    h('g', { transform: 'translate(0, 6)' },
+      h('path', { d: 'M 65 30 H 92 L 58 128 C 53 142 44 152 31 152 C 16 152 10 138 15 120 L 40 48 C 45 36 53 30 65 30 Z', fill: 'url(#la-b)' }),
+      h('path', { d: 'M 80 116 L 114 50 C 122 36 140 35 151 48 L 118 116 Z', fill: 'url(#la-pl)' }),
+      h('path', { d: 'M 31 152 H 100 C 110 152 117 146 122 136 L 134 114 H 56 L 49 135 C 45 145 39 152 31 152 Z', fill: 'url(#la-f)' }),
+      h('path', { d: 'M 151 48 C 155 53 159 59 162 66 L 200 152 H 162 L 145 116 H 118 Z', fill: 'url(#la-pr)' }),
+      h('path', {
+        d: 'M 22 112 H 94 L 100 105 L 108 126 L 119 78 L 129 115 L 136 108 L 143 112 L 180 112',
+        fill: 'none',
+        stroke: '#ffffff',
+        strokeWidth: 4.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      }),
+      h('path', { d: 'M 174 12 Q 174 36 198 36 Q 174 36 174 60 Q 174 36 150 36 Q 174 36 174 12 Z', fill: 'url(#la-sp)' }),
+      h('rect', { x: 184, y: 12, width: 7, height: 7, rx: 1.8, fill: '#7a42f5' }),
+      h('rect', { x: 193, y: 4, width: 7, height: 7, rx: 1.8, fill: '#8f54ff' }),
+      h('rect', { x: 196, y: 15, width: 7, height: 7, rx: 1.8, fill: '#b47cff' })
+    )
   );
 }
 

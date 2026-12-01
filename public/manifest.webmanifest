@@ -1,1 +1,17 @@
-{"name":"LIFE AI — shaxsiy yordamchi","short_name":"LIFE AI","description":"Kundalik, maqsad va shaxsiy rivojlanish","start_url":"/","display":"standalone","background_color":"#090b15","theme_color":"#090b15","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "LIFE AI — shaxsiy yordamchi",
+  "short_name": "LIFE AI",
+  "description": "Kundalik, maqsad va shaxsiy rivojlanish",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b15",
+  "theme_color": "#090b15",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

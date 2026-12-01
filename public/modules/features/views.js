@@ -218,6 +218,20 @@ export function createViews(ctx) {
   function renderGoals(){const v=editing?.type==='goal'?editing.data:{};return h(React.Fragment,null,header('SIZ UCHUN MUHIM','Maqsadlar','Maqsad qo‘ying va o‘sishingizni o‘zingizga qulay tarzda belgilang.'),h('div',{className:'content-grid'},h(Panel,{title:editing?.type==='goal'?'Maqsadni tahrirlash':'Yangi maqsad'},h('form',{key:editing?.id||'new',onSubmit:formSubmit('goal'),className:'form-stack'},h(Field,{label:'Maqsad nomi'},h('input',{name:'title',defaultValue:v.title||'',placeholder:'Masalan, ingliz tilini o‘rganish',required:true})),h(Field,{label:'Bajarilish darajasi (%)'},h('input',{type:'number',name:'progress',min:0,max:100,defaultValue:v.progress||0})),h(Field,{label:'Rejalashtirilgan sana (ixtiyoriy)'},h('input',{type:'date',name:'dueDate',defaultValue:v.dueDate||''})),h('div',{className:'form-actions'},h('button',{className:'button primary',type:'submit'},'Maqsadni saqlash'),editing?.type==='goal'&&h(Button,{kind:'outline',onClick:()=>setEditing(null)},'Bekor qilish')))),h(Panel,{title:'Maqsadlarim',aside:h('span',{className:'panel-caption'},goals.length+' ta')},goals.length?goals.map(g=>h('article',{className:'entry',key:g.id},h('div',{className:'entry-top'},h('div',null,h('strong',null,g.data.title),h('p',{className:'muted small'},g.data.dueDate?'Muddat: '+dateLabel(g.data.dueDate):'Muddat belgilanmagan')),editButtons('goal',g)),h('div',{className:'goal-mini'},h('div',null,h('span',null,'Bajarilish'),h('b',null,g.data.progress+'%')),h('div',{className:'progress'},h('i',{style:{width:g.data.progress+'%'}}))))):h(Empty,{icon:'goals',title:'Maqsadlar hali yo‘q',detail:'Birinchi maqsadingizni qo‘shing.'}))));}
   function renderTasks(){const v=editing?.type==='task'?editing.data:{};return h(React.Fragment,null,header('KICHIK QADAMLAR','Vazifalar','Ishlaringizni yozing va bajarilganlarini belgilang.'),h('div',{className:'content-grid'},h(Panel,{title:editing?.type==='task'?'Vazifani tahrirlash':'Yangi vazifa'},h('form',{key:editing?.id||'new',onSubmit:formSubmit('task'),className:'form-stack'},h(Field,{label:'Vazifa'},h('input',{name:'title',defaultValue:v.title||'',placeholder:'Nima qilishni rejalashtiryapsiz?',required:true})),h(Field,{label:'Sana (ixtiyoriy)'},h('input',{type:'date',name:'date',defaultValue:v.date||''})),h('div',{className:'form-actions'},h('button',{className:'button primary',type:'submit'},'Vazifani saqlash'),editing?.type==='task'&&h(Button,{kind:'outline',onClick:()=>setEditing(null)},'Bekor qilish')))),h(Panel,{title:'Vazifalar ro‘yxati',aside:h('span',{className:'panel-caption'},`${done} / ${tasks.length} bajarilgan`)},tasks.length?tasks.map(t=>h('div',{key:t.id,className:'task-entry'},TaskLine({item:t}),h('button',{className:'mini-icon',onClick:()=>setEditing({type:'task',...t}),'aria-label':'Tahrirlash'},h(Icon,{name:'edit',size:16})))):h(Empty,{icon:'tasks',title:'Vazifalar hali yo‘q',detail:'Ishlaringizni yozib qo‘ying.'}))));}
   function renderMemory(){const v=editing?.type==='memory'?editing.data:{};return h(React.Fragment,null,header('SIZNING XOTIRANGIZ','AI xotira','Yordamchi eslab qolishini istagan ma’lumotlarni o‘zingiz boshqaring.'),h('div',{className:'content-grid'},h(Panel,{title:editing?.type==='memory'?'Xotirani tahrirlash':'Xotira qo‘shish'},h('form',{key:editing?.id||'new',onSubmit:formSubmit('memory'),className:'form-stack'},h(Field,{label:'Turkum'},h('select',{name:'category',defaultValue:v.category||'Shaxsiy'},['Shaxsiy','Maqsad','O‘qish','Odat','Boshqa'].map(x=>h('option',{key:x},x)))),h(Field,{label:'Eslab qolinadigan ma’lumot'},h('textarea',{name:'content',defaultValue:v.content||'',placeholder:'Masalan, men ingliz tilini o‘rganmoqchiman.',rows:5,required:true})),h('div',{className:'form-actions'},h('button',{className:'button primary',type:'submit'},'Xotirani saqlash'),editing?.type==='memory'&&h(Button,{kind:'outline',onClick:()=>setEditing(null)},'Bekor qilish')))),h(Panel,{title:'Saqlangan xotiralar',aside:h('span',{className:'panel-caption'},memories.length+' ta')},memories.length?memories.map(r=>h('article',{className:'entry',key:r.id},h('div',{className:'entry-top'},h('div',null,h('span',{className:'tag'},r.data.category),h('span',{className:'entry-date'},'  '+dateLabel(r.created_at.slice(0,10)))),editButtons('memory',r)),h('p',{className:'preserve'},r.data.content))):h(Empty,{icon:'memory',title:'Xotira bo‘sh',detail:'Muhim ma’lumotlarni shu yerda saqlang.'}))));}
+  function renderRichText(content) {
+    const str = String(content ?? '');
+    const tokens = str.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g);
+    return tokens.map((part, idx) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return h('strong', { key: idx }, part.slice(2, -2));
+      }
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        return h('em', { key: idx }, part.slice(1, -1));
+      }
+      return part;
+    });
+  }
+
   function renderChat() {
     const starterPrompts = [
       ['Bugungi kunimni tahlil qil', 'Kundalik yozuvlarim asosida bugungi o‘qish, ish va uyqu balansimni tahlil qilib ber.'],
@@ -271,7 +285,7 @@ export function createViews(ctx) {
                         m.data.mode && h('span', { className: 'message-mode-tag' }, m.data.mode === 'local' ? 'mahalliy' : m.data.mode === 'agent' ? 'agent amal' : 'AI'),
                         m.created_at && h('time', { className: 'message-time' }, m.created_at.slice(11, 16))
                       ),
-                      h('p', { className: 'preserve' }, m.data.content),
+                      h('p', { className: 'preserve' }, renderRichText(m.data.content)),
                       m.data.role === 'assistant' && h('div', { className: 'message-actions' },
                         h('button', {
                           type: 'button',
@@ -310,7 +324,7 @@ export function createViews(ctx) {
                   h('span', { className: 'message-label' }, 'LIFE AI'),
                   h('span', { className: 'streaming-badge' }, '● yozmoqda...')
                 ),
-                h('p', { className: 'preserve' }, liveReply)
+                h('p', { className: 'preserve' }, renderRichText(liveReply))
               )
             ),
 

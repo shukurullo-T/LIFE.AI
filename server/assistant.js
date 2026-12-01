@@ -35,26 +35,93 @@ export function detectAiProvider(apiKey = '', configuredModel = '') {
   };
 }
 
+function shiftIsoDate(baseIso, deltaDays) {
+  const safeBase = /^\d{4}-\d{2}-\d{2}$/.test(String(baseIso || ''))
+    ? baseIso
+    : new Date().toISOString().slice(0, 10);
+  const [y, m, d] = safeBase.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+export function detectTargetDate(lowerText, todayIso) {
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(String(todayIso || ''))
+    ? todayIso
+    : new Date().toISOString().slice(0, 10);
+
+  const explicitDate = lowerText.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (explicitDate) {
+    return {
+      targetDate: explicitDate[1],
+      dayLabel: `${explicitDate[1]} sanasidagi`,
+      dayLabelLower: `${explicitDate[1]} sanasidagi`,
+      dayOffset: 0,
+    };
+  }
+
+  const daysAgoMatch = lowerText.match(/\b(\d{1,2})\s*kun\s*(?:oldin|avval)\b/);
+  if (daysAgoMatch) {
+    const n = Math.min(30, Math.max(1, Number(daysAgoMatch[1])));
+    return {
+      targetDate: shiftIsoDate(base, -n),
+      dayLabel: `${n} kun oldingi`,
+      dayLabelLower: `${n} kun oldingi`,
+      dayOffset: -n,
+    };
+  }
+
+  if (/\b(o'tgan kun|otgan kun|avvalgi kun|kechadan oldin)\b/.test(lowerText)) {
+    return {
+      targetDate: shiftIsoDate(base, -2),
+      dayLabel: 'Avvalgi kungi',
+      dayLabelLower: 'avvalgi kungi',
+      dayOffset: -2,
+    };
+  }
+
+  if (/\b(kecha|kechagi|kechgi\s+kun|kechgi\s+kundi|kechgi\s+kuni)\b/.test(lowerText)) {
+    return {
+      targetDate: shiftIsoDate(base, -1),
+      dayLabel: 'Kechagi',
+      dayLabelLower: 'kechagi',
+      dayOffset: -1,
+    };
+  }
+
+  return {
+    targetDate: base,
+    dayLabel: 'Bugungi',
+    dayLabelLower: 'bugungi',
+    dayOffset: 0,
+  };
+}
+
 /**
- * Extracts study, work, sport, and sleep durations from conversational Uzbek text,
- * including formats like "1:30 soat", "1.5 soat", "bir yarim soat", "45 daqiqa", "2 soat".
+ * Extracts study, work, sport, sleep durations and target date (bugun/kecha/avvalgi kun)
+ * from conversational Uzbek text, including formats like "1:32 soat", "1.5 soat", "45 daqiqa".
  */
-export function parseUzbekActivityReport(rawText) {
+export function parseUzbekActivityReport(rawText, todayIso) {
   const text = String(rawText ?? '').trim();
   const lower = text.toLowerCase().replace(/[‘’`ʻ]/g, "'");
+  const dateInfo = detectTargetDate(lower, todayIso);
 
   const hasActivityVerb =
-    /(dars qil|o'qidim|oqidim|o'rgandim|organdim|ishladim|kod yoz|yarat|yasadim|to'g'riladim|togrladim|tog'riladim|tuzatdim|bazardim|bajardim|qildim|shug'ullandim|yugurdim|mashq|uxladim|ovqatlandim|o'tkazdim|otkazdim)/.test(
+    /(dars qil|o'qidim|oqidim|o'rgandim|organdim|ishladim|kod yoz|yarat|yasadim|to'g'riladim|togrladim|tog'riladim|tuzatdim|bazardim|bajardim|qildim|shug'ullandim|yugurdim|mashq|uxladim|ovqatlandim|o'tkazdim|otkazdim|inglis tilim edi|ingliz tilim edi)/.test(
       lower
     );
   const isQuestionAboutDay =
-    /^(bugungi kunimni tahlil|kunimni tahlil|bugun nima qildim|hisobot ber|tahlil qil)\b/.test(lower) &&
+    /^(bugungi kunimni tahlil|kechagi kunimni tahlil|kunimni tahlil|bugun nima qildim|kecha nima qildim|hisobot ber|tahlil qil)\b/.test(lower) &&
     text.split(/\s+/).length <= 7;
 
   let studyMinutes = 0;
   let workMinutes = 0;
   let sportMinutes = 0;
   let sleepHours = 0;
+  let mentionsFood = false;
+  let mentionsPhone = false;
 
   function extractMinutesFromClause(clause) {
     let mins = 0;
@@ -82,6 +149,9 @@ export function parseUzbekActivityReport(rawText) {
   for (const clause of clauses) {
     const trimmed = clause.trim();
     if (!trimmed) continue;
+    // Skip meta-command clauses like "qo'shib qo'y kundalik hayot soatimga" or "tavsiya ber"
+    if (/^(?:qo'sh|qosh|saqla|tavsiya|endi menga|endi mega|nech\s*soat|necha\s*soat)/.test(trimmed)) continue;
+
     const mins = extractMinutesFromClause(trimmed);
 
     const isEnglish = /(ingliz|inglis|english|ielts|tilida|lug'at|so'z|grammatika)/.test(trimmed);
@@ -97,13 +167,15 @@ export function parseUzbekActivityReport(rawText) {
     const isPhoneDistraction = /(telefon|telfon|instagram|tiktok|reels|o'yin|oynab)/.test(trimmed);
 
     if (isStudy) {
-      const addMins = mins || 60;
-      studyMinutes += addMins;
-      detectedActivities.push(
-        isEnglish
-          ? `🇬🇧 **Ingliz tili va o‘qish:** ${formatMins(addMins)}`
-          : `📚 **O‘qish va ta’lim:** ${formatMins(addMins)}`
-      );
+      const addMins = mins || (/(dars|o'qi|oqi)/.test(trimmed) ? 60 : 0);
+      if (addMins > 0) {
+        studyMinutes += addMins;
+        detectedActivities.push(
+          isEnglish
+            ? `🇬🇧 **Ingliz tili va o‘qish:** ${formatMins(addMins)}`
+            : `📚 **O‘qish va ta’lim:** ${formatMins(addMins)}`
+        );
+      }
     } else if (isWork) {
       const addMins = mins || 60;
       workMinutes += addMins;
@@ -122,8 +194,10 @@ export function parseUzbekActivityReport(rawText) {
       sleepHours = Math.min(24, sleepHours + hrs);
       detectedActivities.push(`😴 **Uyqu va dam olish:** ${hrs} soat`);
     } else if (isFood) {
+      mentionsFood = true;
       detectedActivities.push('🍽️ **Ovqatlanish va energiyani tiklash:** Me’yorida bajarildi');
     } else if (isPhoneDistraction) {
+      mentionsPhone = true;
       detectedActivities.push('📱 **Chalg‘ish (Telefon):** Vaqtni nazorat qilish tavsiya etiladi');
     }
   }
@@ -149,10 +223,13 @@ export function parseUzbekActivityReport(rawText) {
 
   return {
     isActivityReport,
+    ...dateInfo,
     studyMinutes: Math.min(1440, studyMinutes),
     workMinutes: Math.min(1440, workMinutes),
     sportMinutes: Math.min(1440, sportMinutes),
     sleepHours: Math.min(24, sleepHours),
+    mentionsFood,
+    mentionsPhone,
     mood,
     detectedActivities,
   };
@@ -176,14 +253,26 @@ export function localReply(text, records, actions = null) {
   const memories = records.filter(record => record.type === 'memory').slice(0, 8);
   const query = text.toLowerCase().replace(/[‘’`ʻ]/g, "'");
 
-  // 1. Check if the user is narrating what they did today (Activity Report!)
-  const report = parseUzbekActivityReport(text);
+  // 1. Check if the user is narrating what they did (today, yesterday, or earlier)
+  const report = parseUzbekActivityReport(text, actions?.today);
   if (report.isActivityReport) {
+    const thisEntryTotal = report.studyMinutes + report.workMinutes + report.sportMinutes;
+    const allJournals = records.filter(record => record.type === 'journal');
+    const prevTotalMinutes = allJournals.reduce(
+      (sum, j) =>
+        sum +
+        (Number(j.data.studyMinutes) || 0) +
+        (Number(j.data.workMinutes) || 0) +
+        (Number(j.data.sportMinutes) || 0),
+      0
+    );
+    const updatedTotalMinutes = prevTotalMinutes + thisEntryTotal;
+
     let savedNote = '';
-    if (actions?.saveJournal && (report.studyMinutes > 0 || report.workMinutes > 0 || report.sportMinutes > 0 || actions.allowSaveJournal)) {
+    if (actions?.saveJournal && (thisEntryTotal > 0 || actions.allowSaveJournal)) {
       try {
         actions.saveJournal({
-          date: actions.today,
+          date: report.targetDate,
           text: clean(text),
           mood: report.mood,
           studyMinutes: report.studyMinutes,
@@ -191,49 +280,62 @@ export function localReply(text, records, actions = null) {
           sportMinutes: report.sportMinutes,
           sleepHours: report.sleepHours,
         });
-        savedNote = '\n\n✅ *Ushbu faoliyatingiz bugungi kundalikka va bosh sahifa statistikasiga avtomatik saqlandi!*';
+        savedNote = `\n\n✅ *Ushbu faoliyatingiz aynan ${report.dayLabelLower} (${report.targetDate}) kundalikka va umumiy statistikangizga avtomatik qo‘shildi!*`;
       } catch {
         // Ignore save errors in read-only contexts
       }
     }
 
     const lines = [
-      'Barakalla! Bugungi qilgan ishlaringizni batafsil tahlil qilib chiqdim:',
+      `Barakalla! **${report.dayLabel} (${report.targetDate})** qilgan ishlaringizni aniq hisoblab chiqdim:`,
       '',
       ...(report.detectedActivities.length
         ? report.detectedActivities.map(item => `• ${item}`)
         : [`• 📝 **Faoliyat qaydi:** ${clean(text)}`]),
-      `• 😊 **Umumiy holat / kayfiyat:** ${report.mood}`,
+      `• ⏱️ **${report.dayLabel} jami samarali vaqtingiz:** ${formatMins(thisEntryTotal)}`,
+      `• 📊 **Umumiy kundalik hayot soatingiz (yangi qayd bilan):** ${formatMins(updatedTotalMinutes)}`,
+      `• 😊 **Holat / kayfiyat:** ${report.mood}`,
     ];
 
     const englishGoal = goals.find(g => /(ingliz|inglis|ielts|english|til)/i.test(g.data.title));
     const aiGoal = goals.find(g => /(ai|dastur|kod|it|loyiha)/i.test(g.data.title));
     const advice = [];
 
-    if (report.studyMinutes > 0) {
+    if (report.studyMinutes >= 150) {
       advice.push(
         englishGoal
-          ? `🎯 **«${clean(englishGoal.data.title)}»** maqsadingiz (${englishGoal.data.progress || 0}%) uchun bugungi ${formatMins(report.studyMinutes)} dars juda katta qadam bo‘ldi!`
-          : `📈 Bugungi ${formatMins(report.studyMinutes)} o‘qish intizomingizni mustahkamlaydi. O‘rgangan yangi so‘z yoki mavzularingizni kechqurun 10 daqiqa takrorlab oling.`
+          ? `🎯 **«${clean(englishGoal.data.title)}»** maqsadingiz uchun ${report.dayLabelLower} **${formatMins(report.studyMinutes)}** dars juda kuchli natija! Endi o‘rgangan mavzularingiz esdan chiqmasligi uchun bugun 15 daqiqa faol takrorlash (active recall) qiling.`
+          : `📈 ${report.dayLabel} **${formatMins(report.studyMinutes)}** uzluksiz o‘qish — a’lo intizom! Miya ma’lumotni uzoq muddatli xotiraga o‘tkazishi uchun bugun 15 daqiqa takrorlash qiling.`
+      );
+    } else if (report.studyMinutes > 0) {
+      advice.push(
+        englishGoal
+          ? `🎯 **«${clean(englishGoal.data.title)}»** maqsadingiz (${englishGoal.data.progress || 0}%) uchun ${report.dayLabelLower} ${formatMins(report.studyMinutes)} dars yaxshi qadam bo‘ldi!`
+          : `📈 ${report.dayLabel} ${formatMins(report.studyMinutes)} o‘qish intizomingizni mustahkamlaydi. O‘rgangan yangi so‘z va mavzularingizni qisqa takrorlab oling.`
       );
     }
     if (report.workMinutes > 0) {
       advice.push(
         aiGoal
-          ? `🚀 **«${clean(aiGoal.data.title)}»** bo‘yicha xato va dizayn muammolarini hal qilganingiz amaliy tajribangizni oshirdi.`
-          : '🛠️ AI loyihasidagi xato va dizayn muammolarini o‘z qo‘lingiz bilan to‘g‘rilaganingiz — haqiqiy dasturchilik ko‘nikmasidir.'
+          ? `🚀 **«${clean(aiGoal.data.title)}»** bo‘yicha amaliy ishlaringiz real tajribangizni tezlashtirmoqda.`
+          : '🛠️ Loyiha va amaliy ishlarni o‘z qo‘lingiz bilan hal qilganingiz — kuchli dasturchilik ko‘nikmasidir.'
       );
     }
-    if (openTasks.length > 0) {
+    if (report.mentionsPhone) {
+      advice.push('📵 **Fokus tavsiyasi:** Dars vaqtida telefonni boshqa xonada qoldirsangiz, 1 soatda 2 soatlik natija olasiz.');
+    }
+    if (report.mentionsFood) {
+      advice.push('🍽️ **Energiya:** Yaxshi ovqatlanib kuch yig‘ibsiz — qisqa tanaffusdan so‘ng keyingi vazifaga o‘ting.');
+    } else if (openTasks.length > 0) {
       advice.push(
         `📌 **Keyingi qadam:** Sizda yana ${openTasks.length} ta ochiq vazifa bor (${openTasks
           .slice(0, 2)
           .map(t => clean(t.data.title))
-          .join(', ')}). Dam olgach, shulardan bittasini yakunlab qo‘yishingiz mumkin.`
+          .join(', ')}). Bugun shulardan eng muhim 1 tasini yakunlang.`
       );
     } else {
       advice.push(
-        '💡 **Tavsiya:** Yaxshi ovqatlanib kuch yig‘ibsiz — endi qisqa tanaffus qiling va ertangi kun uchun 1–2 ta asosiy vazifani belgilab qo‘ying.'
+        '💡 **Tavsiya:** Tushlikdan keyin ingliz tili bilan shug‘ullanish yaxshi odat ekan — shu ritmni buzmasdan bugun ham kamida 45–60 daqiqa davom ettiring va kechki payt 7–8 soat sifatli uxlang.'
       );
     }
 
