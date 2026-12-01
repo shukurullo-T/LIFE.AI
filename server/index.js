@@ -117,11 +117,70 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             today,
             allowCreateTask:hasExplicitWriteIntent(text,'task'),
             allowSaveJournal:hasExplicitWriteIntent(text,'journal'),
-            getGoals:()=>store.list(user.id,'goal').slice(0,25).map(record=>({title:record.data.title,progress:record.data.progress,dueDate:record.data.dueDate||null,createdAt:record.created_at.slice(0,10)})),
-            getOpenTasks:()=>store.list(user.id,'task').filter(record=>!record.data.done).slice(0,30).map(record=>({title:record.data.title,date:record.data.date||null})),
-            getRecentJournal:()=>store.list(user.id,'journal').slice(0,7).map(record=>({date:record.data.date,text:record.data.text,mood:record.data.mood,studyMinutes:record.data.studyMinutes,workMinutes:record.data.workMinutes,sportMinutes:record.data.sportMinutes,sleepHours:record.data.sleepHours})),
+            getGoals:()=>store.list(user.id,'goal').slice(0,25).map(record=>({id:record.id,title:record.data.title,progress:record.data.progress,dueDate:record.data.dueDate||null,createdAt:record.created_at.slice(0,10)})),
+            getOpenTasks:()=>store.list(user.id,'task').filter(record=>!record.data.done).slice(0,30).map(record=>({id:record.id,title:record.data.title,date:record.data.date||null})),
+            getRecentJournal:()=>store.list(user.id,'journal').slice(0,10).map(record=>({id:record.id,date:record.data.date,text:record.data.text,mood:record.data.mood,studyMinutes:record.data.studyMinutes,workMinutes:record.data.workMinutes,sportMinutes:record.data.sportMinutes,sleepHours:record.data.sleepHours})),
+            getMemories:()=>store.list(user.id,'memory').slice(0,20).map(record=>({category:record.data.category,content:record.data.content})),
             createTask:({title,date})=>{const record=store.add(user.id,'task',validated('task',{title,date:date||'',done:false}));return {title:record.data.title,date:record.data.date||null};},
-            saveJournal:journal=>{const record=store.add(user.id,'journal',validated('journal',{...journal,date:journal.date||today}));return {date:record.data.date,text:record.data.text};},
+            completeTask:titleQuery=>{
+              const open=store.list(user.id,'task').filter(r=>!r.data.done);
+              const q=String(titleQuery||'').toLowerCase();
+              const found=q?open.find(r=>r.data.title.toLowerCase().includes(q)):open[0];
+              if(!found) return null;
+              const updated=store.update(found.id,user.id,{...found.data,done:true});
+              return {title:updated.data.title,done:true};
+            },
+            saveJournal:journal=>{const record=store.add(user.id,'journal',validated('journal',{...journal,date:journal.date||today}));return {id:record.id,date:record.data.date,text:record.data.text};},
+            adjustJournal:({date,deltaMinutes,field='any'})=>{
+              const targetDate=date||today;
+              const dayEntries=store.list(user.id,'journal').filter(r=>r.data.date===targetDate);
+              if(!dayEntries.length) return {ok:false,reason:'no_entries',date:targetDate};
+              let remaining=Math.abs(Number(deltaMinutes)||0);
+              const isSubtract=(Number(deltaMinutes)||0)<0;
+              let changed=0;
+              const fields=field==='study'?['studyMinutes']:field==='work'?['workMinutes']:field==='sport'?['sportMinutes']:['studyMinutes','workMinutes','sportMinutes'];
+              if(isSubtract) {
+                for(const entry of dayEntries) {
+                  if(remaining<=0) break;
+                  const next={...entry.data};
+                  let entryModified=false;
+                  for(const f of fields) {
+                    const cur=Number(next[f])||0;
+                    if(cur>0&&remaining>0) {
+                      const cut=Math.min(cur,remaining);
+                      next[f]=cur-cut;
+                      remaining-=cut;
+                      changed+=cut;
+                      entryModified=true;
+                    }
+                  }
+                  if(entryModified) store.update(entry.id,user.id,validated('journal',next));
+                }
+              } else if(remaining>0) {
+                const entry=dayEntries[0];
+                const f=fields[0];
+                const next={...entry.data,[f]:Math.min(1440,(Number(entry.data[f])||0)+remaining)};
+                store.update(entry.id,user.id,validated('journal',next));
+                changed=remaining;
+              }
+              const afterEntries=store.list(user.id,'journal').filter(r=>r.data.date===targetDate);
+              const totals={
+                studyMinutes:afterEntries.reduce((s,e)=>s+(Number(e.data.studyMinutes)||0),0),
+                workMinutes:afterEntries.reduce((s,e)=>s+(Number(e.data.workMinutes)||0),0),
+                sportMinutes:afterEntries.reduce((s,e)=>s+(Number(e.data.sportMinutes)||0),0),
+              };
+              return {ok:true,date:targetDate,changedMinutes:changed,isSubtract,totals};
+            },
+            deleteJournal:date=>{
+              const targetDate=date||today;
+              const listAll=store.list(user.id,'journal');
+              const match=date?listAll.find(r=>r.data.date===targetDate):listAll[0];
+              if(!match) return {ok:false,date:targetDate};
+              store.delete(match.id,user.id);
+              return {ok:true,date:match.data.date,text:match.data.text};
+            },
+            createGoal:({title,progress})=>{const record=store.add(user.id,'goal',validated('goal',{title,progress:progress||0,dueDate:''}));return {title:record.data.title,progress:record.data.progress};},
+            saveMemory:({content,category})=>{const record=store.add(user.id,'memory',validated('memory',{content,category:category||'Shaxsiy'}));return {content:record.data.content,category:record.data.category};},
           };
           const consent=data.consent!==false;
           if(activeApiKey&&consent) {
