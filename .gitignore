@@ -7,3 +7,6 @@ data/
 dist/
 outputs/
 .sites-runtime/
+native/profile_engine
+native/profile_engine.exe
+*.exe

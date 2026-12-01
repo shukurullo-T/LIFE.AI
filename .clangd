@@ -1,0 +1,5 @@
+Diagnostics:
+  Suppress:
+    - pp_file_not_found
+    - undeclared_var_use
+    - unknown_typename
