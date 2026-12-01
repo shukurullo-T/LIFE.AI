@@ -41,7 +41,7 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
   let activeApiKey=apiKey!==undefined?apiKey:(store.getSetting('ai_api_key')||process.env.GEMINI_API_KEY||process.env.GROQ_API_KEY||process.env.OPENAI_API_KEY||'');
   let activeModel=model!==undefined?model:(store.getSetting('ai_model')||process.env.GEMINI_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-pro');
   const server=createServer(async(req,res)=>{
-    const send=(status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
+    const send=(status,data,headers={})=>{if(res.writableEnded)return;if(!res.headersSent)res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
     try {
       const url=new URL(req.url,'http://localhost');
       res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Referrer-Policy','no-referrer');
@@ -57,7 +57,14 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           const ip=req.socket.remoteAddress||'local', now=Date.now(), history=(attempts.get(ip)||[]).filter(t=>now-t<600000); if(history.length>=15) return send(429,{error:'Ko‘p urinish. Birozdan so‘ng qayta urinib ko‘ring.'}); history.push(now);attempts.set(ip,history);
           const data=await body(req), email=str(data.email,254).toLowerCase(), password=String(data.password||''), name=str(data.name,80);
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>256) return send(400,{error:'To‘g‘ri email va kamida 8 belgili parol kiriting.'});
-          if(url.pathname.endsWith('/register')) {if(!name) return send(400,{error:'Ismingizni kiriting.'});if(store.userByEmail(email)) return send(409,{error:'Bu email allaqachon ro‘yxatdan o‘tgan.'}); const salt=randomBytes(16).toString('hex');const u=store.createUser(email,name,salt,scryptSync(password,salt,64).toString('hex'));return send(201,{user:u},{'Set-Cookie':startSession(u)});}
+          if(url.pathname.endsWith('/register')) {
+            if(!name||name.length<2) return send(400,{error:'Kamida 2 ta belgidan iborat ismingizni kiriting.'});
+            if(store.userByEmail(email)) return send(409,{error:'Bu email allaqachon ro‘yxatdan o‘tgan. Kirish bo‘limidan kiring.'});
+            if(store.userByName(name)) return send(409,{error:'Bu nom (ism) allaqachon band qilingan! Boshqa noyob nom tanlang.'});
+            const salt=randomBytes(16).toString('hex');
+            const u=store.createUser(email,name,salt,scryptSync(password,salt,64).toString('hex'));
+            return send(201,{user:u},{'Set-Cookie':startSession(u)});
+          }
           const u=store.userByEmail(email);const computed=scryptSync(password,u?.salt||'00000000000000000000000000000000',64);if(!u||!timingSafeEqual(computed,Buffer.from(u.password_hash,'hex')))return send(401,{error:'Email yoki parol noto‘g‘ri.'});const safe=store.userById(u.id); return send(200,{user:safe},{'Set-Cookie':startSession(safe)});
         }
         if(!user) return send(401,{error:'Avval akkauntga kiring.'});
@@ -138,7 +145,9 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
         if(req.method==='PATCH'&&url.pathname==='/api/profile') {
           const data=await body(req);
           const name=data.name!==undefined?str(data.name,80):user.name;
-          if(!name)return send(400,{error:'Ismingizni kiriting.'});
+          if(!name||name.length<2)return send(400,{error:'Kamida 2 ta belgidan iborat ismingizni kiriting.'});
+          const existingByName=store.userByName(name);
+          if(existingByName&&existingByName.id!==user.id) return send(409,{error:'Bu nom (ism) allaqachon boshqa foydalanuvchi tomonidan band qilingan!'});
           const allowedAvatarTypes=new Set(['initial','emoji','preset','generated','image']);
           const avatarType=data.avatarType!==undefined?(allowedAvatarTypes.has(data.avatarType)?data.avatarType:'initial'):user.avatarType;
           const allowedBgs=new Set(['cosmic','emerald','sunset','ocean','gold','crimson','neon','midnight']);
@@ -188,8 +197,15 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
       const requested=url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname),file=resolve(root,'public','.'+requested),publicRoot=resolve(root,'public');
       if(!(file===publicRoot||file.startsWith(publicRoot+'\\')||file.startsWith(publicRoot+'/'))||!existsSync(file))return send(404,{error:'Topilmadi.'});
       const bytes=readFileSync(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-cache'});res.end(bytes);
-    }catch(error){send(400,{error:error.message||'Xatolik yuz berdi.'});}
+    }catch(error){if(!res.headersSent)send(400,{error:error.message||'Xatolik yuz berdi.'});else if(!res.writableEnded)res.end();}
   });
   return {server,store};
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server}=makeApp();const port=Number(process.env.PORT||3000),host=process.env.HOST||(process.env.NODE_ENV==='production'?'0.0.0.0':'127.0.0.1');server.listen(port,host,()=>console.log(`LIFE AI server listening at ${server.address().address}:${server.address().port}`));}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const {server}=makeApp();
+  const port=Number(process.env.PORT||3000), host=process.env.HOST||'0.0.0.0';
+  server.on('error',err=>console.error('LIFE AI server xatosi:',err.message));
+  process.on('uncaughtException',err=>console.error('LIFE AI kutilmagan xato:',err.message));
+  process.on('unhandledRejection',err=>console.error('LIFE AI va’da xatosi:',err));
+  server.listen(port,host,()=>console.log(`LIFE AI server listening at http://127.0.0.1:${server.address().port} (va http://localhost:${server.address().port})`));
+}

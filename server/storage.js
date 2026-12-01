@@ -20,6 +20,9 @@ function formatUser(row) {
 export function createStorage(file) {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
+  if (file !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000;');
+  }
   db.exec(`PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -38,6 +41,12 @@ export function createStorage(file) {
     CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS records_owner_type ON records(user_id, type, created_at DESC);`);
+
+  try {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_name_unique_ci ON users(lower(trim(name)));');
+  } catch {
+    // Existing legacy rows may share a name; app-level check still blocks new duplicates
+  }
 
   const existingCols = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name));
   const migrations = [
@@ -61,7 +70,10 @@ export function createStorage(file) {
       return formatUser({ id, email, name, avatar_type: 'initial', avatar_value: '', avatar_bg: 'cosmic', bio: '', title: '' });
     },
     userByEmail(email) {
-      return db.prepare('SELECT * FROM users WHERE email=?').get(email);
+      return db.prepare('SELECT * FROM users WHERE lower(trim(email))=lower(trim(?))').get(email);
+    },
+    userByName(name) {
+      return db.prepare('SELECT * FROM users WHERE lower(trim(name))=lower(trim(?))').get(name);
     },
     userById(id) {
       return formatUser(db.prepare('SELECT * FROM users WHERE id=?').get(id));
