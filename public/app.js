@@ -4,6 +4,8 @@ import { Icon, Button, Panel, Empty, Field, Logo, LifeAiMark, UserAvatar, AVATAR
 import { today, months, weekdays, dateLabel, displayHours } from './modules/shared/dates.js';
 import { nav, railPrimaryNav, plansFlyoutNav, railBottomNav } from './modules/shared/navigation.js';
 import { createViews } from './modules/features/views.js';
+import { createMentorView } from './modules/features/mentor.js';
+import { createDisciplineView } from './modules/features/discipline.js';
 
 const { createElement: h, useState, useEffect, useRef } = React;
 
@@ -57,7 +59,16 @@ function App() {
       genSymbol: '🚀',
       engineName: 'Python 3 + C++17 + Node.js',
       generating: false,
-    });
+    }),
+    [discipline, setDiscipline] = useState(null),
+    [mentorTab, setMentorTab] = useState('subjects'),
+    [disciplineTab, setDisciplineTab] = useState('screentime'),
+    [syncToken, setSyncToken] = useState(''),
+    [activeQuiz, setActiveQuiz] = useState(null),
+    [quizAnswers, setQuizAnswers] = useState({}),
+    [quizResult, setQuizResult] = useState(null),
+    [focusRemainingSec, setFocusRemainingSec] = useState(0),
+    [notifPermission, setNotifPermission] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'default');
 
   const recorder = useRef(null),
     stream = useRef(null),
@@ -73,7 +84,84 @@ function App() {
     if (data.aiProvider) setAiProvider(data.aiProvider);
     if (data.ttsConfig) setTtsConfig(data.ttsConfig);
     if (data.profileRank) setProfileRank(data.profileRank);
+    if (data.discipline) setDiscipline(data.discipline);
   }
+
+  useEffect(() => {
+    const active = discipline?.focus?.activeSession;
+    if (!active) {
+      setFocusRemainingSec(0);
+      return;
+    }
+    const calc = () => {
+      const targetEnd = Date.parse(active.startedAt) + Number(active.durationMinutes || 25) * 60000;
+      const rem = Math.max(0, Math.floor((targetEnd - Date.now()) / 1000));
+      setFocusRemainingSec(rem);
+    };
+    calc();
+    const id = setInterval(calc, 1000);
+    return () => clearInterval(id);
+  }, [discipline?.focus?.activeSession?.id]);
+
+  function deliverPushNotifications(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const latest = list[0];
+    notice(`🔔 ${latest.title}: ${latest.body}`);
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        new Notification(`LIFE AI · ${latest.title}`, { body: latest.body });
+      } catch {}
+    }
+  }
+
+  async function requestNotifPermission() {
+    if (typeof Notification === 'undefined') {
+      notice('Bu brauzer Push bildirishnomalarni qo‘llamaydi.');
+      return;
+    }
+    const res = await Notification.requestPermission();
+    setNotifPermission(res);
+    notice(res === 'granted' ? 'Brauzer Push ogohlantirishlari yoqildi!' : 'Push bildirishnomaga ruxsat berilmadi.');
+  }
+
+  async function startFocus({ durationMinutes, subjectName, blockedApps }) {
+    try {
+      const res = await api('/api/discipline/focus/start', {
+        method: 'POST',
+        body: { durationMinutes, subjectName, blockedApps },
+      });
+      setDiscipline(prev => (prev ? { ...prev, focus: res.focus } : prev));
+      await reload();
+      notice(`${durationMinutes} daqiqalik Fokus rejimi ishga tushdi!`);
+    } catch (err) {
+      notice(err.message);
+    }
+  }
+
+  async function finishFocus(sessionId, status = 'completed', emergencyReason = '') {
+    try {
+      const res = await api('/api/discipline/focus/finish', {
+        method: 'POST',
+        body: { sessionId, status, emergencyReason },
+      });
+      setDiscipline(prev => (prev ? { ...prev, focus: res.focus, dailyReport: res.dailyReport } : prev));
+      await reload();
+      notice(status === 'completed' ? 'Fokus sessiyasi muvaffaqiyatli yakunlandi! Tanaffus qiling.' : 'Fokus rejimidan chiqildi.');
+    } catch (err) {
+      notice(err.message);
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return;
+    const id = setInterval(async () => {
+      try {
+        const res = await api('/api/discipline/notifications/check', { method: 'POST', body: {} });
+        if (res.newlyTriggered?.length) deliverPushNotifications(res.newlyTriggered);
+      } catch {}
+    }, 120000);
+    return () => clearInterval(id);
+  }, [user?.id]);
 
   useEffect(() => {
     api('/api/auth/me')
@@ -614,7 +702,27 @@ function App() {
     save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText,
     sendChat, speak, speaking, transcribing, transcribeRecordedAudio, ttsConfig, setTtsConfig, autoGreet, setAutoGreet, autoSpeakChat, setAutoSpeakChat, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob,
     toggleRecord, saveAudio, playAudio, liveReply, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme,
+    discipline, setDiscipline, mentorTab, setMentorTab, disciplineTab, setDisciplineTab, syncToken, setSyncToken,
+    activeQuiz, setActiveQuiz, quizAnswers, setQuizAnswers, quizResult, setQuizResult,
+    focusRemainingSec, startFocus, finishFocus, notifPermission, requestNotifPermission,
     api, reload, notice, logout, setUser, setRecords,
+  });
+
+  const renderMentor = createMentorView({
+    h, React, Icon, Button, Panel, Empty, Field,
+    discipline, setDiscipline, reload, notice, api,
+    mentorTab, setMentorTab,
+    activeQuiz, setActiveQuiz, quizAnswers, setQuizAnswers, quizResult, setQuizResult,
+    focusRemainingSec, startFocus, finishFocus,
+  });
+
+  const renderDiscipline = createDisciplineView({
+    h, React, Button, Panel, Empty, Field,
+    discipline, reload, notice, api, speak,
+    disciplineTab, setDisciplineTab,
+    syncToken, setSyncToken,
+    notifPermission, requestNotifPermission,
+    displayHours,
   });
 
   const content =
@@ -622,6 +730,8 @@ function App() {
     : page === 'journal' ? views.renderJournal()
     : page === 'goals' ? views.renderGoals()
     : page === 'tasks' ? views.renderTasks()
+    : page === 'mentor' ? renderMentor()
+    : page === 'discipline' ? renderDiscipline()
     : page === 'memory' ? views.renderMemory()
     : page === 'chat' ? views.renderChat()
     : page === 'voice' ? views.renderVoice()

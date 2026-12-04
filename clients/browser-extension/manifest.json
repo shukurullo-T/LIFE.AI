@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "LIFE AI — Smart Screen Time & Focus",
+  "version": "1.0.0",
+  "description": "Faqat ruxsat berilgan domenlar vaqtini LIFE AI bilan sinxronlaydi (shaxsiy yozishmalar o'qilmaydi).",
+  "permissions": ["tabs", "alarms", "storage", "notifications"],
+  "host_permissions": ["http://127.0.0.1:3000/*", "http://localhost:3000/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

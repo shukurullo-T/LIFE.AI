@@ -1,5 +1,5 @@
 export function createViews(ctx) {
-  const { h, React, Icon, Button, Panel, Empty, Field, LifeAiMark, UserAvatar, AVATAR_BGS, AVATAR_EMOJIS, AVATAR_PRESETS, profileRank, setProfileRank, avatarStudio, setAvatarStudio, nav, today, months, weekdays, dateLabel, displayHours, user, navigate, studied, done, tasks, goals, avg, journals, memories, messages, audios, liveReply, editing, setEditing, save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText, sendChat, speak, speaking, transcribing, transcribeRecordedAudio, ttsConfig, setTtsConfig, autoGreet, setAutoGreet, autoSpeakChat, setAutoSpeakChat, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob, toggleRecord, saveAudio, playAudio, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme, api, reload, notice, logout, setUser, setRecords } = ctx;
+  const { h, React, Icon, Button, Panel, Empty, Field, LifeAiMark, UserAvatar, AVATAR_BGS, AVATAR_EMOJIS, AVATAR_PRESETS, profileRank, setProfileRank, avatarStudio, setAvatarStudio, nav, today, months, weekdays, dateLabel, displayHours, user, navigate, studied, done, tasks, goals, avg, journals, memories, messages, audios, liveReply, editing, setEditing, save, remove, busy, chatError, setChatError, aiConfigured, aiProvider, aiConsent, setAiConsent, chatText, setChatText, sendChat, speak, speaking, transcribing, transcribeRecordedAudio, ttsConfig, setTtsConfig, autoGreet, setAutoGreet, autoSpeakChat, setAutoSpeakChat, dictate, voices, voiceURI, setVoiceURI, recording, listening, audioURL, audioBlob, toggleRecord, saveAudio, playAudio, selectedDay, setSelectedDay, period, setPeriod, theme, setTheme, discipline, setMentorTab, setDisciplineTab, api, reload, notice, logout, setUser, setRecords } = ctx;
   function Stat({icon,label,value,sub,color}){return h('div',{className:'stat-card'},h('div',{className:'stat-top'},h('span',{className:'stat-icon '+color},h(Icon,{name:icon,size:19})),h('span',{className:'stat-spark'},'✧')),h('div',{className:'stat-label'},label),h('strong',{className:'stat-value'},value),h('div',{className:'stat-sub'},sub));}
   function WeekChart(){const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;return {key,label:weekdays[d.getDay()],value:journals.filter(j=>j.data.date===key).reduce((s,j)=>s+(Number(j.data.studyMinutes)||0),0)}});const max=Math.max(60,...days.map(x=>x.value));return h('div',{className:'chart'},h('div',{className:'chart-grid'},h('span',null,displayHours(max)),h('span',null,displayHours(Math.round(max/2))),h('span',null,'0 d')),h('div',{className:'bars'},days.map(d=>h('div',{className:'bar-wrap',key:d.key,title:`${d.key}: ${displayHours(d.value)}`},h('div',{className:'bar-track'},h('div',{className:'bar',style:{height:`${Math.max(d.value?4:0,Math.round(d.value/max*100))}%`}})),h('span',null,d.label)))));}
   function TaskLine({item,key}){return h('div',{key,className:'task-line'},h('button',{className:'check-box '+(item.data.done?'checked':''),'aria-label':item.data.done?'Bajarilmadi deb belgilash':'Bajarildi deb belgilash',onClick:()=>save('task',{...item.data,done:!item.data.done},item.id)},item.data.done&&h(Icon,{name:'check',size:14})),h('div',{className:'task-text '+(item.data.done?'done':'')},h('strong',null,item.data.title),h('small',null,item.data.date?dateLabel(item.data.date):'Sana belgilanmagan')),h('button',{className:'mini-icon',onClick:()=>remove('task',item.id),'aria-label':'Vazifani o‘chirish'},h(Icon,{name:'trash',size:16})));}
@@ -206,6 +206,26 @@ export function createViews(ctx) {
                 title: 'Kundalik yozuvlar yo‘q',
                 detail: 'Bugungi faoliyatingiz va fikrlaringizni yozib qoldiring.',
               })
+        )
+      ),
+
+      /* 6. Discipline, Mentor & Focus Quick Strip */
+      discipline && h('div', { className: 'dashboard-grid lower', style: { marginTop: '16px' } },
+        h(Panel, {
+          title: 'Intizom, Fokus & Ta’lim holati',
+          aside: h('span', { className: 'wope-badge green' }, discipline.settings?.mentorInfo?.label || 'Balanced Mentor'),
+        },
+          h('div', { className: 'discipline-metrics-row', style: { marginBottom: '12px' } },
+            h('span', { className: 'badge' }, `Bugungi fokus: ${discipline.focus?.todayFocusMinutes || 0} daq`),
+            h('span', { className: 'badge' }, `Fanlar: ${(discipline.subjects || []).length} ta`),
+            h('span', { className: 'badge' }, `Ekran vaqti: ${discipline.screenTime?.daily?.totalMinutes || 0} daq`),
+            h('span', { className: 'badge' }, `Takrorlash (SRS): ${(discipline.subjects || []).reduce((s, x) => s + (x.dueReviewCount || 0), 0)} ta`)
+          ),
+          h('div', { className: 'form-actions' },
+            h(Button, { kind: 'primary', onClick: () => { setMentorTab?.('focus'); navigate('mentor'); } }, 'Fokus rejimi (25/45/60)'),
+            h(Button, { kind: 'outline', onClick: () => { setMentorTab?.('quiz'); navigate('mentor'); } }, 'AI Test yechish'),
+            h(Button, { kind: 'outline', onClick: () => { setDisciplineTab?.('report'); navigate('discipline'); } }, 'Kunlik hisobot')
+          )
         )
       )
     );

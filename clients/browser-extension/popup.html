@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <title>LIFE AI Sync</title>
+  <style>
+    body { width: 290px; font-family: system-ui, sans-serif; padding: 14px; background: #101114; color: #f1f5f9; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-top: 10px; }
+    input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; border-radius: 8px; border: 1px solid #2a2d36; background: #191a1f; color: #fff; }
+    button { margin-top: 12px; width: 100%; padding: 9px; border-radius: 8px; border: 0; background: #a995ff; color: #0e1015; font-weight: 700; cursor: pointer; }
+    .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+    .row input { width: auto; margin: 0; }
+    p { font-size: 12px; color: #6ee7b7; }
+  </style>
+</head>
+<body>
+  <strong>LIFE AI Brauzer Kuzatuvi</strong>
+  <label>Server manzili
+    <input id="serverUrl" value="http://127.0.0.1:3000" />
+  </label>
+  <label>Sinxronizatsiya tokeni (lai_...)
+    <input id="syncToken" type="password" placeholder="Tokenni kiriting" />
+  </label>
+  <label class="row">
+    <input id="enabled" type="checkbox" />
+    <span>Domen vaqtini sinxronlashga ruxsat</span>
+  </label>
+  <button id="save">Saqlash</button>
+  <p id="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

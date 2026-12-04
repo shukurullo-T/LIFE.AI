@@ -7,6 +7,27 @@ import { createStorage } from './storage.js';
 import { answer, detectAiProvider } from './assistant.js';
 import { generateProceduralAvatar, computeProfileRank } from './profile-engine.js';
 import { synthesizeUzbekSpeech, transcribeMuxlisaAudio, normalizeVoiceLabVoiceId, UZBEK_TTS_VOICES } from './tts-engine.js';
+import {
+  getDisciplineSettings,
+  updateDisciplineSettings,
+  rotateSyncToken,
+  listAppLimits,
+  upsertAppLimit,
+  logScreenTimeEntries,
+  getScreenTimeSummary,
+  evaluateNotifications,
+  listSubjects,
+  createSubject,
+  updateSubject,
+  deleteSubject,
+  addStudyItems,
+  generateQuiz,
+  submitQuiz,
+  getFocusState,
+  startFocusSession,
+  finishFocusSession,
+  buildDailyReport,
+} from './discipline.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 if(existsSync(join(root,'.env'))) for(const line of readFileSync(join(root,'.env'),'utf8').split(/\r?\n/)) { const match=line.match(/^([A-Z_]+)=(.*)$/); if(match && !process.env[match[1]]) process.env[match[1]]=match[2].replace(/^['"]|['"]$/g,''); }
@@ -70,9 +91,26 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
       res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
       if(url.pathname.startsWith('/api/')) {
         if(req.method==='GET'&&url.pathname==='/api/health') return send(200,{ok:true,service:'life-ai'});
-        if(!['GET','HEAD'].includes(req.method) && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(403,{error:'Manba tasdiqlanmadi.'});
+        const authHeader=String(req.headers.authorization||'');
+        const bearerToken=authHeader.startsWith('Bearer ')?authHeader.slice(7).trim():'';
+        const isExtOrigin=req.headers.origin && (req.headers.origin.startsWith('chrome-extension://') || req.headers.origin.startsWith('moz-extension://'));
+        if(!['GET','HEAD'].includes(req.method) && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host && !(bearerToken && isExtOrigin)) return send(403,{error:'Manba tasdiqlanmadi.'});
         if(!['GET','HEAD'].includes(req.method) && !String(req.headers['content-type']||'').startsWith('application/json')) return send(415,{error:'JSON talab qilinadi.'});
         const token=cookie(req), user=token?store.userBySession(sha(token)):null;
+        const syncUser=user||(bearerToken?store.userBySyncToken(sha(bearerToken)):null);
+        if(url.pathname==='/api/sync/screen-time'&&req.method==='POST') {
+          if(!syncUser) return send(401,{error:'Sinxronizatsiya tokeni yoki sessiya topilmadi.'});
+          const data=await body(req);
+          const result=logScreenTimeEntries(store,syncUser.id,data.entries||data,{platform:data.platform,source:data.source,deviceId:data.deviceId});
+          const notif=evaluateNotifications(store,syncUser.id);
+          const focus=getFocusState(store,syncUser.id);
+          return send(200,{ok:true,...result,notifications:notif.newlyTriggered,focus});
+        }
+        if(url.pathname==='/api/sync/focus-status'&&req.method==='GET') {
+          if(!syncUser) return send(401,{error:'Sinxronizatsiya tokeni yoki sessiya topilmadi.'});
+          const focus=getFocusState(store,syncUser.id);
+          return send(200,{ok:true,active:!!focus.activeSession,session:focus.activeSession,blockedApps:focus.activeSession?.blockedApps||focus.suggestedBlockedApps});
+        }
         const startSession=(u)=>{const t=randomBytes(32).toString('hex');store.addSession(sha(t),u.id,Date.now()+30*86400000);return `life_session=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`;};
         if(req.method==='GET'&&url.pathname==='/api/auth/me') return send(200,{user:user||null});
         if(req.method==='POST'&&['/api/auth/register','/api/auth/login'].includes(url.pathname)) {
@@ -111,7 +149,15 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             voicelabConfigured:!!voicelabKey,
             voices:UZBEK_TTS_VOICES,
           };
-          return send(200,{user,records,aiConfigured:!!activeApiKey,aiProvider,ttsConfig,profileRank});
+          const discipline={
+            settings:getDisciplineSettings(store,user.id),
+            screenTime:getScreenTimeSummary(store,user.id),
+            notifications:evaluateNotifications(store,user.id),
+            subjects:listSubjects(store,user.id),
+            focus:getFocusState(store,user.id),
+            dailyReport:buildDailyReport(store,user.id),
+          };
+          return send(200,{user,records,aiConfigured:!!activeApiKey,aiProvider,ttsConfig,profileRank,discipline});
         }
         if(req.method==='POST'&&url.pathname==='/api/tts-config') {
           const data=await body(req);
@@ -256,6 +302,16 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             },
             createGoal:({title,progress})=>{const record=store.add(user.id,'goal',validated('goal',{title,progress:progress||0,dueDate:''}));return {title:record.data.title,progress:record.data.progress};},
             saveMemory:({content,category})=>{const record=store.add(user.id,'memory',validated('memory',{content,category:category||'Shaxsiy'}));return {content:record.data.content,category:record.data.category};},
+            getDisciplineContext:()=>({
+              settings:getDisciplineSettings(store,user.id),
+              screenTime:getScreenTimeSummary(store,user.id,today),
+              subjects:listSubjects(store,user.id),
+              focus:getFocusState(store,user.id),
+              dailyReport:buildDailyReport(store,user.id,today),
+            }),
+            getScreenTime:()=>getScreenTimeSummary(store,user.id,today),
+            getDailyReport:()=>buildDailyReport(store,user.id,today),
+            getSubjects:()=>listSubjects(store,user.id),
           };
           const consent=data.consent!==false;
           if(activeApiKey&&consent) {
@@ -321,6 +377,84 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           };
           const generated=generateProceduralAvatar({style,seed,bg,symbol,stats});
           return send(200,generated);
+        }
+        if(req.method==='GET'&&url.pathname==='/api/discipline/overview') {
+          return send(200,{
+            settings:getDisciplineSettings(store,user.id),
+            screenTime:getScreenTimeSummary(store,user.id),
+            notifications:evaluateNotifications(store,user.id),
+            subjects:listSubjects(store,user.id),
+            focus:getFocusState(store,user.id),
+            dailyReport:buildDailyReport(store,user.id),
+          });
+        }
+        if(req.method==='PATCH'&&url.pathname==='/api/discipline/settings') {
+          const data=await body(req);
+          return send(200,{ok:true,settings:updateDisciplineSettings(store,user.id,data)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/sync-token') {
+          await body(req);
+          return send(200,{ok:true,...rotateSyncToken(store,user.id)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/screen-time/manual') {
+          const data=await body(req);
+          const result=logScreenTimeEntries(store,user.id,data.entries||data,{platform:data.platform||'manual',source:'manual',deviceId:'web-manual'});
+          return send(200,{ok:true,...result,screenTime:getScreenTimeSummary(store,user.id),notifications:evaluateNotifications(store,user.id)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/screen-time/limits') {
+          const data=await body(req);
+          if(!str(data.appName,60)) return send(400,{error:'Ilova nomini kiriting.'});
+          return send(200,{ok:true,limits:upsertAppLimit(store,user.id,data),screenTime:getScreenTimeSummary(store,user.id)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/notifications/check') {
+          await body(req);
+          return send(200,{ok:true,...evaluateNotifications(store,user.id)});
+        }
+        if(req.method==='GET'&&url.pathname==='/api/discipline/subjects') {
+          return send(200,{subjects:listSubjects(store,user.id)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/subjects') {
+          const data=await body(req);
+          return send(201,{ok:true,subject:createSubject(store,user.id,data),subjects:listSubjects(store,user.id)});
+        }
+        const subMatch=url.pathname.match(/^\/api\/discipline\/subjects\/([a-f0-9-]+)$/);
+        if(subMatch) {
+          const subId=subMatch[1];
+          if(req.method==='PATCH') {
+            const data=await body(req);
+            return send(200,{ok:true,subject:updateSubject(store,user.id,subId,data),subjects:listSubjects(store,user.id)});
+          }
+          if(req.method==='DELETE') {
+            await body(req);
+            return send(200,{ok:deleteSubject(store,user.id,subId),subjects:listSubjects(store,user.id)});
+          }
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/study-items') {
+          const data=await body(req);
+          const added=addStudyItems(store,user.id,data);
+          return send(201,{ok:true,added,subjects:listSubjects(store,user.id)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/quizzes/generate') {
+          const data=await body(req);
+          const quiz=await generateQuiz(store,user.id,{...data,apiKey:activeApiKey,model:activeModel});
+          return send(200,{ok:true,quiz});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/quizzes/submit') {
+          const data=await body(req);
+          const result=submitQuiz(store,user.id,data);
+          return send(200,{ok:true,result,subjects:listSubjects(store,user.id),dailyReport:buildDailyReport(store,user.id)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/focus/start') {
+          const data=await body(req);
+          return send(200,{ok:true,focus:startFocusSession(store,user.id,data)});
+        }
+        if(req.method==='POST'&&url.pathname==='/api/discipline/focus/finish') {
+          const data=await body(req);
+          return send(200,{ok:true,focus:finishFocusSession(store,user.id,data),dailyReport:buildDailyReport(store,user.id)});
+        }
+        if(req.method==='GET'&&url.pathname==='/api/discipline/daily-report') {
+          const targetDate=url.searchParams.get('date')||todayInTashkent();
+          return send(200,{ok:true,report:buildDailyReport(store,user.id,targetDate)});
         }
         if(req.method==='DELETE'&&url.pathname==='/api/data') {await body(req);store.deleteRecords(user.id);return send(200,{ok:true});}
         if(req.method==='DELETE'&&url.pathname==='/api/account') {await body(req);store.deleteAccount(user.id);return send(200,{ok:true},{'Set-Cookie':'life_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}

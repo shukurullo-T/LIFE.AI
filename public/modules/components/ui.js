@@ -16,6 +16,8 @@ const icons = {
   plans: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M8 9h8 M8 13h5 M15 16l2 2 3-3',
   chevronRight: 'M9 6l6 6-6 6',
   send: 'M21 3 10 14 M21 3l-6.5 18-4.5-7-7-4.5L21 3z',
+  mentor: 'M12 3 2 8l10 5 10-5-10-5z M6 10.5v5.5c0 1.8 2.7 3 6 3s6-1.2 6-3v-5.5',
+  discipline: 'M12 3a9 9 0 1 0 9 9 A9 9 0 0 0 12 3z M12 7v5l3.5 2',
 };
 
 const h = React.createElement;

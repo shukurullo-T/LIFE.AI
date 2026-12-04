@@ -40,6 +40,18 @@ export const agentTools = [
   },
   {
     type: 'function',
+    name: 'get_screen_time',
+    description: 'Foydalanuvchining kunlik, haftalik va oylik ekran vaqti hamda ilova limitlarini ko‘rish.',
+    parameters: emptyParameters,
+  },
+  {
+    type: 'function',
+    name: 'get_daily_report',
+    description: 'Bugungi aqlli kunlik hisobot, fanlar, test natijalari va fokus statistikasini ko‘rish.',
+    parameters: emptyParameters,
+  },
+  {
+    type: 'function',
     name: 'create_task',
     description: 'Foydalanuvchi yangi vazifa qo‘shishni so‘raganda ishlatiladi.',
     parameters: {
@@ -157,6 +169,10 @@ export async function executeAgentTool(name, args, actions) {
       return await actions.getRecentJournal();
     case 'get_memories':
       return actions.getMemories ? await actions.getMemories() : [];
+    case 'get_screen_time':
+      return actions.getScreenTime ? await actions.getScreenTime() : { hasRealData: false };
+    case 'get_daily_report':
+      return actions.getDailyReport ? await actions.getDailyReport() : null;
     case 'create_task': {
       const title = String(args.title ?? '').trim();
       if (!title) throw new Error('Vazifa nomi kerak.');
