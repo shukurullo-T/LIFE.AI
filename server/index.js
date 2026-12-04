@@ -45,6 +45,22 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
   let voicelabKey=store.getSetting('voicelab_api_key')||process.env.VOICELAB_API_KEY||'';
   let ttsProvider=store.getSetting('tts_provider')||process.env.TTS_PROVIDER||(muxlisaKey?'muxlisa':'voicelab');
   let ttsVoice=store.getSetting('tts_voice')||process.env.TTS_VOICE||(ttsProvider==='muxlisa'?'0':'Gulnoza');
+  const saveEnvFile=()=>{
+    if(database===':memory:') return;
+    try {
+      const envLines=[`PORT=${process.env.PORT||3000}`];
+      if(activeApiKey) {
+        if(activeApiKey.startsWith('AIza')) envLines.push(`GEMINI_API_KEY=${activeApiKey}`);
+        else if(activeApiKey.startsWith('gsk_')) envLines.push(`GROQ_API_KEY=${activeApiKey}`);
+        else envLines.push(`OPENAI_API_KEY=${activeApiKey}`);
+      }
+      envLines.push(`OPENAI_MODEL=${activeModel}`);
+      if(muxlisaKey) envLines.push(`MUXLISA_API_KEY=${muxlisaKey}`);
+      if(voicelabKey) envLines.push(`VOICELAB_API_KEY=${voicelabKey}`);
+      envLines.push(`TTS_PROVIDER=${ttsProvider}`,`TTS_VOICE=${ttsVoice}`);
+      writeFileSync(join(root,'.env'),envLines.join('\n')+'\n','utf8');
+    } catch {}
+  };
   const server=createServer(async(req,res)=>{
     const send=(status,data,headers={})=>{if(res.writableEnded)return;if(!res.headersSent)res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
     try {
@@ -100,9 +116,9 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           const data=await body(req);
           if(data.selectedId&&String(data.selectedId).includes(':')) {
             const [prov,v]=String(data.selectedId).split(':');
-            if(['neural','muxlisa','voicelab'].includes(prov)) {
+            if(['muxlisa','voicelab'].includes(prov)) {
               ttsProvider=prov;
-              ttsVoice=v||'uz-UZ-MadinaNeural';
+              ttsVoice=v||(prov==='muxlisa'?'0':'Gulnoza');
               store.setSetting('tts_provider',ttsProvider);
               store.setSetting('tts_voice',ttsVoice);
             }
@@ -115,6 +131,7 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
             voicelabKey=str(data.voicelabKey,300);
             store.setSetting('voicelab_api_key',voicelabKey);
           }
+          saveEnvFile();
           return send(200,{
             ok:true,
             ttsConfig:{
@@ -155,16 +172,7 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           }
           activeModel=newModel;
           store.setSetting('ai_model',newModel);
-          if(database!==':memory:') {
-            try {
-              const envLines=[
-                `PORT=${process.env.PORT||3000}`,
-                newKey.startsWith('AIza')?`GEMINI_API_KEY=${activeApiKey}`:`OPENAI_API_KEY=${activeApiKey}`,
-                `OPENAI_MODEL=${activeModel}`,
-              ];
-              writeFileSync(join(root,'.env'),envLines.join('\n')+'\n','utf8');
-            } catch {}
-          }
+          saveEnvFile();
           const aiProvider=detectAiProvider(activeApiKey,activeModel);
           return send(200,{ok:true,aiConfigured:!!activeApiKey,aiProvider});
         }

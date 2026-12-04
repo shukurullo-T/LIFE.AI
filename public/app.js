@@ -289,14 +289,11 @@ function App() {
       return;
     }
 
-    // Use LIFE AI Server Uzbek TTS (Muxlisa.uz / VoiceLab.uz / Free Neural Uzbek Madina & Sardor)
+    // Use LIFE AI Server Uzbek TTS (Muxlisa.uz / VoiceLab.uz)
     setSpeaking(true);
     try {
-      const selectedId = ttsConfig?.selectedId || 'neural:uz-UZ-MadinaNeural';
+      const selectedId = ttsConfig?.selectedId || 'muxlisa:0';
       const res = await api('/api/tts', { method: 'POST', body: { text, selectedId } });
-      if (res.fallbackReason) {
-        notice('Asosiy API xato berdi, bepul Neyron O‘zbekcha ovoz ishlatildi.');
-      }
       const player = new Audio(res.dataUri);
       ttsAudioRef.current = player;
       player.onended = () => setSpeaking(false);
@@ -307,7 +304,7 @@ function App() {
       await player.play();
     } catch (err) {
       setSpeaking(false);
-      // Graceful fallback to browser speech synthesis if server TTS API key isn't configured yet
+      // Graceful fallback to browser speech synthesis if server TTS fails
       if ('speechSynthesis' in window) {
         const cleanTxt = String(text || '').replace(/[*_`#>]+/g, ' ');
         const u = new SpeechSynthesisUtterance(cleanTxt);
@@ -316,7 +313,7 @@ function App() {
         u.lang = v?.lang || 'uz-UZ';
         speechSynthesis.speak(u);
       }
-      notice('Sof o‘zbekcha ovoz uchun «Ovoz sozlamalari»da Muxlisa.uz yoki VoiceLab.uz API kalitingizni kiriting.');
+      notice(err?.message || 'Sof o‘zbekcha ovoz uchun «Ovoz sozlamalari»da Muxlisa.uz yoki VoiceLab.uz API kalitingizni kiriting.');
     }
   }
 
