@@ -1,5 +1,14 @@
 # LIFE AI — shaxsiy rivojlanish yordamchisi
 
+## Mundarija
+
+- [Windowsda ishga tushirish](#1-windowsda-ishga-tushirish)
+- [Imkoniyatlar](#2-hozir-ishlaydigan-imkoniyatlar)
+- [AI xizmatini ulash](#3-haqiqiy-ai-xizmatini-ixtiyoriy-ulash)
+- [API](#6-api)
+- [Sinov](#7-sinov)
+- [Renderga joylashtirish](#8-render-va-serverga-joylashtirish)
+
 Bu loyiha **birinchi ishlaydigan mahalliy MVP**. U foydalanuvchining kundaligi, maqsadlari, vazifalari, xotirasi va suhbatlarini shu kompyuterdagi bazada saqlaydi. Dasturda namunaviy yozuvlar yo‘q. Internetga joylangan yoki qurilmalararo sinxronlash tayyor deb hisoblamang.
 
 ## 1. Windowsda ishga tushirish
