@@ -1,8 +1,31 @@
+export const VOICELAB_VOICE_ALIASES = {
+  Jahongir: 'voice_fa56cecf-9b0b-45ba-9ec3-494efb5b301f',
+  Javohir: 'voice_fa56cecf-9b0b-45ba-9ec3-494efb5b301f',
+  Gulnoza: 'voice_01J9NEUTRAL0000000000000001',
+  Sardor: 'voice_xdQMoRJkjHbPIB-jounXzKq8',
+  Dilnoza: 'voice_f7179d1c-07ab-4b3d-b5be-84dcf2935388',
+  Madina: 'voice_4ef06e6b-2229-4023-ad66-c2a7a2b736ff',
+  Amir: 'voice_8bae02c6-d078-4757-9d62-0fce6da23cf7',
+  Abdulhay: 'voice_M-p5iz9z_kPWNm_C0cFqbC6X',
+};
+
+export function normalizeVoiceLabVoiceId(voice) {
+  const raw = String(voice || '').trim();
+  if (!raw) return VOICELAB_VOICE_ALIASES.Javohir;
+  if (raw.startsWith('voice_')) return raw;
+  return VOICELAB_VOICE_ALIASES[raw] || VOICELAB_VOICE_ALIASES.Javohir;
+}
+
 export const UZBEK_TTS_VOICES = [
+  { id: 'voicelab:voice_fa56cecf-9b0b-45ba-9ec3-494efb5b301f', provider: 'voicelab', voice: 'voice_fa56cecf-9b0b-45ba-9ec3-494efb5b301f', label: 'VoiceLab.uz — Javohir (Erkak)' },
+  { id: 'voicelab:voice_01J9NEUTRAL0000000000000001', provider: 'voicelab', voice: 'voice_01J9NEUTRAL0000000000000001', label: 'VoiceLab.uz — Gulnoza (Ayol)' },
+  { id: 'voicelab:voice_xdQMoRJkjHbPIB-jounXzKq8', provider: 'voicelab', voice: 'voice_xdQMoRJkjHbPIB-jounXzKq8', label: 'VoiceLab.uz — Sardor (Erkak)' },
+  { id: 'voicelab:voice_f7179d1c-07ab-4b3d-b5be-84dcf2935388', provider: 'voicelab', voice: 'voice_f7179d1c-07ab-4b3d-b5be-84dcf2935388', label: 'VoiceLab.uz — Dilnoza (Ayol)' },
+  { id: 'voicelab:voice_4ef06e6b-2229-4023-ad66-c2a7a2b736ff', provider: 'voicelab', voice: 'voice_4ef06e6b-2229-4023-ad66-c2a7a2b736ff', label: 'VoiceLab.uz — Madina (Ayol)' },
+  { id: 'voicelab:voice_8bae02c6-d078-4757-9d62-0fce6da23cf7', provider: 'voicelab', voice: 'voice_8bae02c6-d078-4757-9d62-0fce6da23cf7', label: 'VoiceLab.uz — Amir (Erkak)' },
+  { id: 'voicelab:voice_M-p5iz9z_kPWNm_C0cFqbC6X', provider: 'voicelab', voice: 'voice_M-p5iz9z_kPWNm_C0cFqbC6X', label: 'VoiceLab.uz — Abdulhay Otaxo‘jayev (Erkak)' },
   { id: 'muxlisa:0', provider: 'muxlisa', voice: '0', label: 'Muxlisa AI — Ayol ovozi (O‘zbekcha Pro)' },
   { id: 'muxlisa:1', provider: 'muxlisa', voice: '1', label: 'Muxlisa AI — Erkak ovozi (O‘zbekcha Pro)' },
-  { id: 'voicelab:Gulnoza', provider: 'voicelab', voice: 'Gulnoza', label: 'VoiceLab.uz — Gulnoza (Ayol)' },
-  { id: 'voicelab:Jahongir', provider: 'voicelab', voice: 'Jahongir', label: 'VoiceLab.uz — Jahongir (Erkak)' },
 ];
 
 function stripMarkdown(text) {
@@ -10,7 +33,7 @@ function stripMarkdown(text) {
     .replace(/[*_`#>•]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 1200);
+    .slice(0, 1000);
 }
 
 async function synthesizeMuxlisa(text, speaker, apiKey) {
@@ -61,12 +84,47 @@ async function synthesizeMuxlisa(text, speaker, apiKey) {
   };
 }
 
-async function synthesizeVoiceLab(text, model, apiKey) {
+async function synthesizeVoiceLab(text, voice, apiKey) {
   if (!apiKey) throw new Error('VoiceLab.uz API kaliti kiritilmagan.');
+
+  if (apiKey.startsWith('vlk_')) {
+    const voiceId = normalizeVoiceLabVoiceId(voice);
+    const response = await fetch('https://api.voicelab.uz/v1/tts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        text,
+        language: 'uz',
+        voice_id: voiceId,
+        use_cache: true,
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      throw new Error(`VoiceLab.uz xatosi (${response.status}): ${errText.slice(0, 140) || 'Kalit yoki balansni tekshiring.'}`);
+    }
+
+    const contentType = response.headers.get('content-type') || 'audio/wav';
+    const buf = Buffer.from(await response.arrayBuffer());
+    const mime = contentType.split(';')[0] || 'audio/wav';
+    return {
+      ok: true,
+      provider: 'voicelab',
+      mime,
+      dataUri: `data:${mime};base64,${buf.toString('base64')}`,
+    };
+  }
+
+  // Legacy Aisha Group endpoint support when non-vlk_ key is used
   const form = new FormData();
   form.append('transcript', text);
   form.append('language', 'uz');
-  form.append('model', model || 'Gulnoza');
+  form.append('model', voice || 'Gulnoza');
   form.append('mood', 'Neutral');
   form.append('speed', '1.0');
 
@@ -143,18 +201,21 @@ export async function transcribeMuxlisaAudio(dataUri, apiKey) {
   return { ok: true, provider: 'muxlisa', text };
 }
 
-export async function synthesizeUzbekSpeech({ text, provider = 'muxlisa', voice = '0', muxlisaKey = '', voicelabKey = '' }) {
+export async function synthesizeUzbekSpeech({ text, provider = 'voicelab', voice = 'voice_fa56cecf-9b0b-45ba-9ec3-494efb5b301f', muxlisaKey = '', voicelabKey = '' }) {
   const cleanText = stripMarkdown(text);
   if (!cleanText) throw new Error('O‘qish uchun matn bo‘sh.');
 
   if (provider === 'voicelab' && voicelabKey) {
     return await synthesizeVoiceLab(cleanText, voice, voicelabKey);
   }
-  if (muxlisaKey) {
+  if (provider === 'muxlisa' && muxlisaKey) {
     return await synthesizeMuxlisa(cleanText, voice, muxlisaKey);
   }
   if (voicelabKey) {
     return await synthesizeVoiceLab(cleanText, voice, voicelabKey);
   }
-  throw new Error('O‘zbekcha ovoz uchun Muxlisa.uz yoki VoiceLab.uz API kalitini kiriting.');
+  if (muxlisaKey) {
+    return await synthesizeMuxlisa(cleanText, voice, muxlisaKey);
+  }
+  throw new Error('O‘zbekcha ovoz uchun VoiceLab.uz yoki Muxlisa.uz API kalitini kiriting.');
 }

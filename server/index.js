@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createStorage } from './storage.js';
 import { answer, detectAiProvider } from './assistant.js';
 import { generateProceduralAvatar, computeProfileRank } from './profile-engine.js';
-import { synthesizeUzbekSpeech, transcribeMuxlisaAudio, UZBEK_TTS_VOICES } from './tts-engine.js';
+import { synthesizeUzbekSpeech, transcribeMuxlisaAudio, normalizeVoiceLabVoiceId, UZBEK_TTS_VOICES } from './tts-engine.js';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 if(existsSync(join(root,'.env'))) for(const line of readFileSync(join(root,'.env'),'utf8').split(/\r?\n/)) { const match=line.match(/^([A-Z_]+)=(.*)$/); if(match && !process.env[match[1]]) process.env[match[1]]=match[2].replace(/^['"]|['"]$/g,''); }
@@ -43,8 +43,9 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
   let activeModel=model!==undefined?model:(store.getSetting('ai_model')||process.env.GEMINI_MODEL||process.env.OPENAI_MODEL||'gemini-2.5-pro');
   let muxlisaKey=store.getSetting('muxlisa_api_key')||process.env.MUXLISA_API_KEY||'';
   let voicelabKey=store.getSetting('voicelab_api_key')||process.env.VOICELAB_API_KEY||'';
-  let ttsProvider=store.getSetting('tts_provider')||process.env.TTS_PROVIDER||(muxlisaKey?'muxlisa':'voicelab');
-  let ttsVoice=store.getSetting('tts_voice')||process.env.TTS_VOICE||(ttsProvider==='muxlisa'?'0':'Gulnoza');
+  let ttsProvider=store.getSetting('tts_provider')||process.env.TTS_PROVIDER||(voicelabKey?'voicelab':'muxlisa');
+  let ttsVoice=store.getSetting('tts_voice')||process.env.TTS_VOICE||(ttsProvider==='voicelab'?normalizeVoiceLabVoiceId(''):'0');
+  if(ttsProvider==='voicelab') ttsVoice=normalizeVoiceLabVoiceId(ttsVoice);
   const saveEnvFile=()=>{
     if(database===':memory:') return;
     try {
@@ -115,10 +116,12 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
         if(req.method==='POST'&&url.pathname==='/api/tts-config') {
           const data=await body(req);
           if(data.selectedId&&String(data.selectedId).includes(':')) {
-            const [prov,v]=String(data.selectedId).split(':');
+            const idx=String(data.selectedId).indexOf(':');
+            const prov=String(data.selectedId).slice(0,idx);
+            const v=String(data.selectedId).slice(idx+1);
             if(['muxlisa','voicelab'].includes(prov)) {
               ttsProvider=prov;
-              ttsVoice=v||(prov==='muxlisa'?'0':'Gulnoza');
+              ttsVoice=prov==='voicelab'?normalizeVoiceLabVoiceId(v):(v||'0');
               store.setSetting('tts_provider',ttsProvider);
               store.setSetting('tts_voice',ttsVoice);
             }
@@ -150,8 +153,10 @@ export function makeApp({database=process.env.DATABASE_PATH||join(root,'data','l
           if(!text) return send(400,{error:'O‘qish uchun matn kiriting.'});
           let prov=ttsProvider, voice=ttsVoice;
           if(data.selectedId&&String(data.selectedId).includes(':')) {
-            const [p,v]=String(data.selectedId).split(':');
-            if(['muxlisa','voicelab'].includes(p)) { prov=p; voice=v; }
+            const idx=String(data.selectedId).indexOf(':');
+            const p=String(data.selectedId).slice(0,idx);
+            const v=String(data.selectedId).slice(idx+1);
+            if(['muxlisa','voicelab'].includes(p)) { prov=p; voice=p==='voicelab'?normalizeVoiceLabVoiceId(v):v; }
           }
           const result=await synthesizeUzbekSpeech({text,provider:prov,voice,muxlisaKey,voicelabKey});
           return send(200,result);
